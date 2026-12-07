@@ -16,7 +16,7 @@ const available = new Set(getCatalogue().entries.map(e => e.lang));
 ---
 <Shell title="Full-text search" lang={edition.code}>
   <div class="wrap page search-page" lang="en">
-    <p class="kicker">Document catalogue</p><h1>Full-text search</h1>
+    <h1>Full-text search</h1>
     <p class="lead">Search resolution titles, document symbols, and the original text in the selected language.</p>
     <form class="search-bar" role="search">
       <label>Search terms<Input className="tw:h-10 tw:bg-background" name="q" type="search" placeholder="Document symbol, phrase, or keyword" dir="auto" required/></label>
@@ -102,7 +102,7 @@ const available = new Set(getCatalogue().entries.map(e => e.lang));
   #search-status { margin: 1.5rem 0 .75rem; color: var(--muted); }
   #hits { padding: 0; list-style: none; }
   #hits :global(li) { border-top: 1px solid var(--line); padding: 1rem 0; }
-  #hits :global(a) { display: block; font: 500 1.4rem/1.4 var(--serif); }
+  #hits :global(a) { display: block; font: 600 1.18rem/1.4 var(--sans); }
   #hits :global(p) { margin: .45rem 0 0; max-width: 85ch; }
   @media(max-width: 640px) { .search-bar { flex-wrap: wrap; } .search-bar label:first-child { flex-basis: 100%; } }
 </style>

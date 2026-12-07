@@ -14,7 +14,7 @@
 .records td:last-child { width: 17%; }
 .records small { display: block; color: var(--muted); text-transform: capitalize; }
 .doc-link { text-decoration: none; display: block; }
-.doc-link strong { display: block; margin-top: .3rem; font: 500 1.12rem/1.35 var(--serif); color: var(--text); }
+.doc-link strong { display: block; margin-top: .3rem; font: 500 1.12rem/1.35 var(--sans); color: var(--text); }
 .doc-link:hover strong { text-decoration: underline; }
 .records tbody tr:hover { background: var(--subtle); }
 .pager { justify-content: center; align-items: center; }

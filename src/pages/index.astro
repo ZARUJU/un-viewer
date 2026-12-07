@@ -12,9 +12,8 @@ const featured = preferred(catalogue.symbols.get('S/RES/2728(2024)')!);
   <div class="wrap page">
     <div class="library-intro">
       <div>
-        <p class="kicker">United Nations resolutions</p>
         <h1>Resolution library</h1>
-        <p class="lead">Read adopted resolutions of the General Assembly and the Security Council. Follow citations, compare language editions, and consult the original records.</p>
+        <p class="lead">Search and read resolutions of the General Assembly and the Security Council.</p>
         <form class="library-search" action="/search/" role="search"><Input className="tw:h-10 tw:flex-1 tw:rounded-r-none tw:bg-background" aria-label="Search resolutions" type="search" name="q" placeholder="Document symbol or keyword" required/><Button type="submit" className="tw:h-10 tw:rounded-l-none">Search</Button></form>
         <a class="action" href="/documents/">Browse {catalogue.records.length} documents <span aria-hidden="true">→</span></a>
       </div>
@@ -25,26 +24,26 @@ const featured = preferred(catalogue.symbols.get('S/RES/2728(2024)')!);
     </div>
     <section aria-labelledby="collections"><div class="section-head"><h2 id="collections">Collections</h2><span class="count">{catalogue.entries.length} language editions</span></div>
       <div class="collections">{Object.entries(organs).map(([slug, name]) => <a href={'/documents/' + slug + '/'}>
-        <span class="kicker">{slug === 'general-assembly' ? 'A/RES' : 'S/RES'}</span><strong>{name}</strong>
+        <strong>{name}</strong>
         <span>{catalogue.records.filter(e => e.organ === slug).length} documents <b aria-hidden="true">→</b></span>
       </a>)}</div>
     </section>
   </div>
 </Shell>
 <style>
-  .library-intro { display: grid; grid-template-columns: 1.55fr 1fr; gap: clamp(2rem, 7vw, 9rem); align-items: center; margin-bottom: clamp(3rem, 6vw, 6rem); }
+  .library-intro { display: grid; grid-template-columns: 1.55fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; margin-bottom: clamp(2rem, 4vw, 3rem); }
   h1 { margin-bottom: 1rem; }
   .library-search { display: flex; max-width: 34rem; margin-block: 1.5rem 1rem; }
   .action { display: inline-flex; gap: 1rem; color: var(--accent); text-decoration: none; font-weight: 600; }
-  .featured { border-inline-start: 3px solid var(--accent); background: var(--wash); padding: clamp(1.5rem, 3vw, 3rem); }
-  .featured .symbol { margin: 1.5rem 0 .45rem; }
+  .featured { border: 1px solid var(--line); border-radius: .4rem; background: var(--surface); padding: 1.25rem 1.5rem; }
+  .featured .symbol { margin: .5rem 0 .35rem; }
   .featured h2 { margin: 0 0 .6rem; }
   .featured h2 a { color: var(--text); text-decoration: none; }
   .featured p, .count { color: var(--muted); }
   .collections { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   .collections a { display: grid; border-block: 1px solid var(--line); padding: 1.3rem 1rem; text-decoration: none; color: var(--muted); }
   .collections a:hover { background: var(--subtle); }
-  .collections strong { font: 500 1.7rem var(--serif); color: var(--text); margin-bottom: .75rem; }
+  .collections strong { font: 600 1.25rem var(--sans); color: var(--text); margin-bottom: .75rem; }
   .collections b { float: right; }
   @media(max-width: 700px) { .library-intro, .collections { grid-template-columns: 1fr; } .count { font-size: .82rem; } }
 </style>

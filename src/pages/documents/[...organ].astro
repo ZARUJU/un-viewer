@@ -25,7 +25,7 @@ const fields = [
 ].filter(field => field.options.length);
 ---
 <Shell {title}><div class="wrap page">
-  <p class="kicker">Document catalogue</p><h1>{title}</h1>
+  <h1>{title}</h1>
   <nav class="collection-nav" aria-label="Collections"><a href="/documents/" aria-current={!organ ? 'page' : undefined}>All documents</a>
     {Object.entries(organs).map(([k,v]) => <a href={'/documents/' + k + '/'} aria-current={organ === k ? 'page' : undefined}>{v}</a>)}</nav>
   <form class="filters" hidden>
