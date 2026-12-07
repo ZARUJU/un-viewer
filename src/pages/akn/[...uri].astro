@@ -1,8 +1,13 @@
 ---
+import Shell from '../../layouts/Shell.astro';
+import Metadata from '../../components/Metadata.astro';
 import { getCatalogue } from '../../lib/documents';
 import { readDocument } from '../../lib/documents/loader';
-import { languages } from '../../lib/documents/languages';
+import { languages, organs } from '../../lib/documents/languages';
 import { renderDocument } from '../../lib/akn/renderer';
+import { metadata } from '../../lib/akn/metadata';
+import { formattedDate } from '../../lib/build';
+import '../../styles/viewer.css';
 
 export function getStaticPaths() {
   return getCatalogue().entries.map(entry => ({
@@ -10,12 +15,58 @@ export function getStaticPaths() {
   }));
 }
 const { entry } = Astro.props;
-const { html, notes, unknown } = renderDocument(readDocument(entry.file), entry, getCatalogue());
+const root = readDocument(entry.file);
+const catalogue = getCatalogue();
+const editions = catalogue.editionsOf(entry);
+const { html, notes, toc, related, unknown } = renderDocument(root, entry, catalogue);
 if (unknown.size) console.warn(entry.file, [...unknown]);
+const language = languages[entry.lang];
+const dir = entry.lang === 'ara' ? 'rtl' : 'ltr';
 ---
-<html lang={languages[entry.lang].code} dir={entry.lang === 'ara' ? 'rtl' : 'ltr'}>
-  <head><meta charset="utf-8"/><title>{entry.title}</title></head>
-  <body><main><h1>{entry.title}</h1><article set:html={html} />
-    {notes.map(note => <aside id={note.id}><span>{note.marker}</span><div set:html={note.html}/></aside>)}
-  </main></body>
-</html>
+<Shell title={entry.title} lang={language.code}>
+  <Fragment slot="head">{editions.map(e => <link rel="alternate" hreflang={languages[e.lang].code} href={new URL(e.path, Astro.site)}/>)}</Fragment>
+  <div class="wrap">
+    <nav class="breadcrumbs" lang="en" aria-label="Breadcrumb"><a href="/documents/">Documents</a> / <a href={'/documents/' + entry.organ + '/'}>{organs[entry.organ]}</a> / <span>{entry.symbol}</span></nav>
+    <div class="reader">
+      <nav class="contents" lang="en" aria-label="Document contents">
+        <details class="side-panel" open><summary>Contents</summary>
+          <ol>{toc.map(n => <li class={'level-' + n.depth}><a href={'#' + encodeURIComponent(n.id)}>{n.title}</a></li>)}</ol>
+        </details>
+      </nav>
+      <article class="sheet" data-pagefind-body dir={dir}>
+        <header class="document-head">
+          <p class="kicker" lang="en">{organs[entry.organ]}</p>
+          <h1 data-pagefind-meta="title">{entry.title}</h1>
+          <p class="doc-line"><bdi class="symbol" data-pagefind-meta="symbol">{entry.symbol}</bdi> <time lang="en" datetime={entry.date}>{formattedDate(entry.date)}</time></p>
+          <nav class="lang-nav" dir="ltr" lang="en" aria-label="Document editions" data-pagefind-ignore>
+            {Object.entries(languages).map(([key, l]) => {
+              const e = editions.find(v => v.lang === key);
+              return e && <a href={e.path} lang={l.code} hreflang={l.code} title={l.name} aria-label={l.name} aria-current={e.path === entry.path ? 'page' : undefined}>{l.code.toUpperCase()}</a>;
+            })}
+          </nav>
+        </header>
+        <div class="prose" set:html={html}/>
+        {!!notes.length && <section id="viewer-footnotes" class="document-section prose"><h2 lang="en" dir="ltr">Footnotes</h2>
+          {notes.map(n => <aside id={n.id} class="footnote"><a href={'#' + encodeURIComponent(n.reference)} aria-label={'Return to note ' + n.marker}>{n.marker} ↩</a><div set:html={n.html}/></aside>)}
+        </section>}
+      </article>
+      <aside lang="en" class="metadata"><Metadata {entry} groups={metadata(root).groups} {related}/></aside>
+    </div>
+  </div>
+  <script>
+    const panels = document.querySelectorAll<HTMLDetailsElement>('.side-panel');
+    const mobile = matchMedia('(max-width: 900px)');
+    const resize = () => panels.forEach(panel => panel.open = !mobile.matches);
+    resize();
+    mobile.addEventListener('change', resize);
+    const highlight = () => {
+      const links = document.querySelectorAll<HTMLAnchorElement>('.contents a');
+      for (const link of links) {
+        if (link.hash === location.hash) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    };
+    highlight();
+    window.addEventListener('hashchange', highlight);
+  </script>
+</Shell>

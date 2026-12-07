@@ -1,0 +1,47 @@
+---
+import { revision } from '../lib/build';
+import '../styles/site.css';
+interface Props { title: string; lang?: string; description?: string }
+const { title, lang = 'en', description = 'Explore and read United Nations resolutions in their available languages.' } = Astro.props;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="description" content={description}/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}/>
+    <slot name="head"/>
+    <title>{title} · UN Document Viewer</title>
+    <script is:inline>
+      try { document.documentElement.dataset.theme = localStorage.getItem('viewer-theme') || ''; } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#viewer-main" lang="en">Skip to content</a>
+    <header class="mast" lang="en"><div class="wrap mast-inner">
+      <a class="brand" href="/"><i class="globe" aria-hidden="true"></i> UN Document Viewer</a>
+      <nav aria-label="Main navigation"><a href="/documents/">Documents</a><a href="/about/">About</a>
+        <button class="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode"><span aria-hidden="true">◐</span></button>
+      </nav>
+    </div></header>
+    <main id="viewer-main"><slot/></main>
+    <footer class="wrap footer" lang="en"><div><strong>UN Document Viewer</strong><p>Independent viewer. Source: United Nations. UNxml supplies unofficial copies of official electronic documents.</p></div>
+      <div><a href="/about/">Sources &amp; coverage</a><a class="revision" href={'https://github.com/ZARUJU/un-viewer/commit/' + revision}>Build {revision.slice(0, 8)}</a></div>
+    </footer>
+    <script>
+      const root = document.documentElement;
+      const button = document.querySelector<HTMLButtonElement>('.theme')!;
+      const media = matchMedia('(prefers-color-scheme: dark)');
+      const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : media.matches;
+      const sync = () => button.setAttribute('aria-pressed', String(dark()));
+      sync();
+      media.addEventListener('change', sync);
+      button.addEventListener('click', () => {
+        root.dataset.theme = dark() ? 'light' : 'dark';
+        try { localStorage.setItem('viewer-theme', root.dataset.theme); } catch {}
+        sync();
+      });
+    </script>
+  </body>
+</html>

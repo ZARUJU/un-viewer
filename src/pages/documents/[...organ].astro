@@ -1,0 +1,17 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import { getCatalogue } from '../../lib/documents';
+import { organs, type Organ } from '../../lib/documents/languages';
+import { formattedDate } from '../../lib/build';
+export function getStaticPaths() {
+  return [undefined, ...Object.keys(organs) as Organ[]].map(organ => ({ params: { organ }, props: { organ } }));
+}
+const { organ } = Astro.props;
+const records = getCatalogue().records.filter(e => !organ || e.organ === organ);
+const title = organ ? organs[organ] : 'All documents';
+---
+<Shell {title}><div class="wrap page">
+  <p class="kicker">Document catalogue</p><h1>{title}</h1>
+  <p>{records.length} documents</p>
+  <ul>{records.map(e => <li><a href={e.path}>{e.symbol} · {e.title}</a> <small>{formattedDate(e.date)}</small></li>)}</ul>
+</div></Shell>

@@ -1,0 +1,24 @@
+---
+import { languages, organs } from '../lib/documents/languages';
+import { officialUrl } from '../lib/documents/resolver';
+import { formattedDate } from '../lib/build';
+import type { Entry } from '../lib/documents/loader';
+interface Props { entry: Entry; groups: Record<string, string[]>; related: Map<string, string> }
+const { entry, groups, related } = Astro.props;
+const fields = [
+  ['Document symbol', entry.symbol], ['Organ', organs[entry.organ]], ['Issuing body', entry.authority !== organs[entry.organ] && entry.authority],
+  ['Adopted', formattedDate(entry.date)], ['Session', entry.session], ['Document type', entry.type], ['Language', languages[entry.lang].name],
+];
+const official = officialUrl(entry.symbol, entry);
+---
+<details class="side-panel" open>
+  <summary>Metadata</summary>
+  <dl>{fields.filter(([,v]) => v).map(([k,v]) => <><dt>{k}</dt><dd dir="auto">{v}</dd></>)}</dl>
+  <h3>Resources</h3>
+  <ul>{official && <li><a href={official}>Official document ↗</a></li>}<li><a href={entry.source}>XML source on GitHub ↗</a></li></ul>
+  <details><summary>FRBR identifiers</summary><dl>
+    {[['Work', entry.work], ['Expression', entry.expression], ['Manifestation', entry.manifestation]].filter(([,v]) => v).map(([k,v]) => <><dt>{k}</dt><dd><code>{v}</code></dd></>)}
+  </dl></details>
+  {Object.entries(groups).map(([k, values]) => <details><summary>{k}</summary><ul>{values.map(v => <li dir="auto">{v}</li>)}</ul></details>)}
+  {!!related.size && <details><summary>Related documents ({related.size})</summary><ul>{[...related].map(([href, name]) => <li><a href={href} dir="auto">{name}</a></li>)}</ul></details>}
+</details>
