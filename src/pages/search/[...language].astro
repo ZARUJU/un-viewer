@@ -1,4 +1,7 @@
 ---
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { SelectField } from '@/components/SelectField';
 import Shell from '../../layouts/Shell.astro';
 import { getCatalogue } from '../../lib/documents';
 import { languages } from '../../lib/documents/languages';
@@ -16,13 +19,13 @@ const available = new Set(getCatalogue().entries.map(e => e.lang));
     <p class="kicker">Document catalogue</p><h1>Full-text search</h1>
     <p class="lead">Search resolution titles, document symbols, and the original text in the selected language.</p>
     <form class="search-bar" role="search">
-      <label>Search terms<input name="q" type="search" placeholder="Document symbol, phrase, or keyword" dir="auto" required/></label>
-      <label>Language<select name="edition">
-        {Object.entries(languages).filter(([k]) => available.has(k as keyof typeof languages)).map(([, l]) => <option value={l.code} selected={l.code === edition.code}>{l.name}</option>)}
-      </select></label><button>Search</button>
+      <label>Search terms<Input className="tw:h-10 tw:bg-background" name="q" type="search" placeholder="Document symbol, phrase, or keyword" dir="auto" required/></label>
+      <SelectField name="edition" label="Language" defaultValue={edition.code}
+        options={Object.entries(languages).filter(([k]) => available.has(k as keyof typeof languages)).map(([, l]) => [l.code, l.name])}/>
+      <Button type="submit" className="tw:h-10">Search</Button>
     </form>
     <noscript><p>Full-text search requires JavaScript. <a href="/documents/">Browse the document catalogue</a>.</p></noscript>
-    <p id="search-status" role="status"></p><ol id="hits"></ol><button type="button" class="more" hidden>More results</button>
+    <p id="search-status" role="status"></p><ol id="hits"></ol><Button type="button" variant="outline" className="more" hidden>More results</Button>
   </div>
 </Shell>
 <script>
@@ -96,7 +99,6 @@ const available = new Set(getCatalogue().entries.map(e => e.lang));
   .search-page { max-width: 1120px; }
   .search-bar { display: flex; align-items: end; gap: .8rem; padding: 1rem; border-block: 1px solid var(--line); background: var(--subtle); }
   .search-bar label:first-child { flex: 1; }
-  .search-bar button { min-height: 40px; padding: .45rem 1.1rem; border: 0; border-radius: 3px; color: var(--surface); background: var(--accent); }
   #search-status { margin: 1.5rem 0 .75rem; color: var(--muted); }
   #hits { padding: 0; list-style: none; }
   #hits :global(li) { border-top: 1px solid var(--line); padding: 1rem 0; }

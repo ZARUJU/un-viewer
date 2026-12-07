@@ -21,6 +21,12 @@ npm run dev -- --background
 
 `CORPUS_PROFILE=sample npm run build` は、総会 78/10・78/249 と安保理 2712・2720・2728 の計 5 文書・30 言語版を生成します。同じ範囲を開発サーバーで使う場合は、起動時にも `CORPUS_PROFILE=sample` を指定してください。通常のビルドで標準の収録範囲に戻せます。
 
+## UI 部品
+
+検索欄、言語・絞り込みの選択欄、テーマ切替やページ送りのボタンには shadcn/ui を使っています。部品のソースは `src/components/ui/`、CLI の設定は `components.json` にあります。部品は Astro の静的ビルド時に React で HTML 化します。
+
+Tailwind CSS のユーティリティには `tw:` を付けます。色は `src/styles/ui.css` で既存のライト・ダーク両テーマに対応付けています。[shadcn/ui の Astro ガイド](https://ui.shadcn.com/docs/installation/astro)
+
 ## 収録範囲
 
 | コレクション | 標準ビルド |

@@ -1,0 +1,38 @@
+/* Limit Tailwind to application sources. Document HTML keeps its existing typography. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw) source(none);
+@source "../";
+
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) { @slot; }
+  }
+}
+
+@theme inline {
+  --color-background: var(--surface);
+  --color-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--surface);
+  --color-secondary: var(--subtle);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--subtle);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--wash);
+  --color-accent-foreground: var(--accent);
+  --color-destructive: light-dark(#a52632, #ff9da6);
+  --color-input: var(--line);
+  --color-border: var(--line);
+  --color-ring: var(--accent);
+  --radius-md: .3rem;
+}
+
+@layer base {
+  :where([data-slot="input"], [data-slot="button"], [data-slot="native-select"]) {
+    font: inherit;
+    color: inherit;
+    border: 0 solid var(--line);
+  }
+}

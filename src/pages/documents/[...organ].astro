@@ -1,4 +1,6 @@
 ---
+import { Button } from '@/components/ui/button';
+import { SelectField } from '@/components/SelectField';
 import Shell from '../../layouts/Shell.astro';
 import { getCatalogue } from '../../lib/documents';
 import { languages, organs, type Organ } from '../../lib/documents/languages';
@@ -27,8 +29,8 @@ const fields = [
   <nav class="collection-nav" aria-label="Collections"><a href="/documents/" aria-current={!organ ? 'page' : undefined}>All documents</a>
     {Object.entries(organs).map(([k,v]) => <a href={'/documents/' + k + '/'} aria-current={organ === k ? 'page' : undefined}>{v}</a>)}</nav>
   <form class="filters" hidden>
-    {fields.map(f => <label>{f.name}<select name={f.key}><option value="">All</option>{f.options.map(([k,v]) => <option value={k}>{v}</option>)}</select></label>)}
-    <button type="reset">Clear filters</button>
+    {fields.map(f => <SelectField name={f.key} label={f.name} options={[['', 'All'], ...f.options]}/>)}
+    <Button type="reset" variant="outline" className="tw:h-10">Clear filters</Button>
   </form>
   <div class="results-head"><p id="record-count" role="status">{records.length} documents</p><a href="/search/">Search full text →</a></div>
   <div class="table-scroll"><table class="records">
@@ -43,7 +45,7 @@ const fields = [
     })}</tbody>
   </table></div>
   <p id="no-records" hidden>No documents match these filters.</p>
-  <nav class="pager" aria-label="Catalogue pages" hidden><button id="prev">← Previous</button><span></span><button id="next">Next →</button></nav>
+  <nav class="pager" aria-label="Catalogue pages" hidden><Button type="button" variant="outline" id="prev">← Previous</Button><span></span><Button type="button" variant="outline" id="next">Next →</Button></nav>
 </div></Shell>
 <script>
   const form = document.querySelector<HTMLFormElement>('.filters')!;
@@ -91,7 +93,11 @@ const fields = [
   }
   form.hidden = false;
   form.addEventListener('change', () => { page = 1; update(); });
-  form.addEventListener('reset', () => { page = 1; queueMicrotask(update); });
+  form.addEventListener('reset', () => {
+    page = 1;
+    // Read the controls after the browser restores their default values.
+    setTimeout(update, 0);
+  });
   function turn(delta: number) {
     page += delta;
     update();
