@@ -9,12 +9,22 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "data:init": "git submodule update --init --depth 1 -- data/GAresolutions data/SCresolutions",
+    "prebuild": "npm run data:init",
+    "test": "tsx --test tests/*.test.ts",
+    "check": "astro check"
   },
   "dependencies": {
-    "astro": "^7.4.14"
+    "astro": "^7.4.14",
+    "saxes": "^6.0.0"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^22.20.7",
+    "pagefind": "^1.6.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
     "wrangler": "^4.171.1"
   },
   "allowScripts": {

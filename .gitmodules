@@ -1,0 +1,8 @@
+[submodule "data/GAresolutions"]
+	path = data/GAresolutions
+	url = https://github.com/UNxml/GAresolutions.git
+	shallow = true
+[submodule "data/SCresolutions"]
+	path = data/SCresolutions
+	url = https://github.com/UNxml/SCresolutions.git
+	shallow = true
