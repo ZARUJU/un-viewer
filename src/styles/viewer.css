@@ -24,6 +24,7 @@ summary { cursor: pointer; }
 .prose .bold { font-weight: 700; }
 .prose :target, .footnote:target { background: var(--wash); outline: 1px solid var(--line); }
 .prose [id] { scroll-margin-top: 1rem; }
+.citation-original { display: inline-block; margin-inline: .25em; font: .75rem/1.5 var(--sans); color: var(--muted); white-space: nowrap; }
 .akn-paragraph, .akn-subparagraph, .akn-point, .akn-section { position: relative; padding-inline-end: .85rem; }
 .akn-paragraph:has(> .akn-num), .akn-subparagraph:has(> .akn-num), .akn-point:has(> .akn-num) { padding-inline-start: 2rem; }
 .akn-num { font-variant-numeric: tabular-nums; }

@@ -1,5 +1,5 @@
 import { AKN, child, elements, label, type Element } from './parser';
-import { resolve } from '../documents/resolver';
+import { officialUrl, resolve } from '../documents/resolver';
 import type { Catalogue } from '../documents/index';
 import type { Entry } from '../documents/loader';
 
@@ -21,6 +21,12 @@ const sectionNames: Record<string, string> = {
   conclusions: 'Conclusions', attachments: 'Annexes', components: 'Components', collectionBody: 'Collection',
 };
 export interface TocItem { id: string; title: string; depth: number }
+
+// Some editions split one citation into adjacent links for the number, space and year.
+function plainLink(node?: Element | string): node is Element {
+  return typeof node === 'object' && node.namespace === AKN && node.name === 'a'
+    && !!node.attrs.href && Object.keys(node.attrs).length === 1;
+}
 
 export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue) {
   const primary = child(root, 'statement') ?? child(root, 'documentCollection');
@@ -48,7 +54,23 @@ export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue
   sections.forEach(register);
 
   function children(n: Element, depth: number): string {
-    return n.children.map(c => typeof c === 'string' ? escape(c) : render(c, depth)).join('');
+    let html = '';
+    for (let i = 0; i < n.children.length; i++) {
+      let node = n.children[i];
+      if (plainLink(node)) {
+        let next = n.children[i + 1];
+        let parts: Element['children'] | undefined;
+        while (plainLink(next) && next.attrs.href === node.attrs.href) {
+          parts ??= [...node.children];
+          parts.push(...next.children);
+          i++;
+          next = n.children[i + 1];
+        }
+        if (parts) node = { ...node, children: parts };
+      }
+      html += typeof node === 'string' ? escape(node) : render(node, depth);
+    }
+    return html;
   }
 
   function render(n: Element, depth: number): string {
@@ -67,9 +89,15 @@ export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue
     if (name === 'img') return `<span${attr('id', id)}>${escape(a.alt || '')}</span>`;
     if (['a', 'ref', 'documentRef'].includes(name)) {
       const href = resolve(a.href || '', entry, catalogue, ids);
-      if (href && !href.startsWith('#') && href !== entry.path) related.set(href, catalogue.expressions.get(href)?.symbol || label(n) || a.showAs || href);
       const text = children(n, depth) || escape(a.showAs || '');
-      return href ? `<a${attr('id', id)}${attr('href', href)}>${text}</a>` : `<span${attr('id', id)}>${text}</span>`;
+      if (!href) return `<span${attr('id', id)}>${text}</span>`;
+      const target = catalogue.expressions.get(href.split('#')[0]);
+      if (!href.startsWith('#') && href !== entry.path) related.set(href, target?.symbol || label(n) || a.showAs || href);
+      const original = target && officialUrl(target.symbol, target);
+      const title = target ? `Read ${target.symbol} in UN Document Viewer` : undefined;
+      const link = `<a${attr('id', id)}${attr('href', href)}${attr('title', title)}>${text}</a>`;
+      if (!target || !original) return link;
+      return link + `<a class="citation-original" lang="en" dir="ltr"${attr('href', original)}${attr('aria-label', 'UN original: ' + target.symbol)} data-pagefind-ignore>UN original ↗</a>`;
     }
     // All markup, attribute names and CSS tokens are selected here, never copied from XML.
     const known = Object.hasOwn(tags, name);

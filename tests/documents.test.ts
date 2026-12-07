@@ -57,6 +57,24 @@ test('real GA annex, table and inline notes are navigable', () => {
   assert.equal(page.unknown.size, 0);
 });
 
+test('body citations link to the viewer and the corresponding UN original once per citation', () => {
+  for (const lang of ['eng', 'ara']) {
+    const entry = edition('S/RES/2728 (2024)', lang);
+    const { html, related } = renderDocument(readDocument(entry.file), entry, catalogue);
+    assert.equal(html.match(/class="citation-original"/g)?.length, 2);
+    for (const number of ['2712', '2720']) {
+      const target = edition(`S/RES/${number} (2023)`, lang);
+      assert.ok(html.includes(`href="${target.path}"`));
+      assert.ok(html.includes(`href="https://docs.un.org/${lang === 'eng' ? 'en' : 'ar'}/S/RES/${number}(2023)"`));
+      assert.ok(related.has(target.path));
+    }
+    assert.match(html, />2712\s+\(2023\)<\/a><a class="citation-original"/);
+  }
+  const ga = edition('A/RES/78/10');
+  const { notes } = renderDocument(readDocument(ga.file), ga, catalogue);
+  assert.ok(notes.some(n => n.html.includes('href="https://docs.un.org/en/A/RES/60/1">60/1</a>')));
+});
+
 test('all six actual editions resolve within their own language, even with inconsistent Work IRIs', () => {
   const entry = edition('S/RES/2728 (2024)', 'ara');
   assert.equal(catalogue.editionsOf(entry).length, 6);
