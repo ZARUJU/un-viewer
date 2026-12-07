@@ -1,0 +1,106 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import { getCatalogue } from '../../lib/documents';
+import { languages } from '../../lib/documents/languages';
+import '../../styles/catalogue.css';
+
+export function getStaticPaths() {
+  const available = new Set(getCatalogue().entries.map(e => e.lang));
+  return [...available].map(k => ({ params: { language: k === 'eng' ? undefined : languages[k].code }, props: { edition: languages[k] } }));
+}
+const { edition } = Astro.props;
+const available = new Set(getCatalogue().entries.map(e => e.lang));
+---
+<Shell title="Full-text search" lang={edition.code}>
+  <div class="wrap page search-page" lang="en">
+    <p class="kicker">Document catalogue</p><h1>Full-text search</h1>
+    <p class="lead">Search resolution titles, document symbols, and the original text in the selected language.</p>
+    <form class="search-bar" role="search">
+      <label>Search terms<input name="q" type="search" placeholder="Document symbol, phrase, or keyword" dir="auto" required/></label>
+      <label>Language<select name="edition">
+        {Object.entries(languages).filter(([k]) => available.has(k as keyof typeof languages)).map(([, l]) => <option value={l.code} selected={l.code === edition.code}>{l.name}</option>)}
+      </select></label><button>Search</button>
+    </form>
+    <noscript><p>Full-text search requires JavaScript. <a href="/documents/">Browse the document catalogue</a>.</p></noscript>
+    <p id="search-status" role="status"></p><ol id="hits"></ol><button type="button" class="more" hidden>More results</button>
+  </div>
+</Shell>
+<script>
+  interface Hit { data(): Promise<{ url: string; excerpt: string; meta: { title?: string; symbol?: string } }> }
+  const form = document.querySelector<HTMLFormElement>('.search-bar')!;
+  const input = form.querySelector('input')!;
+  const select = form.querySelector('select')!;
+  const status = document.querySelector<HTMLElement>('#search-status')!;
+  const list = document.querySelector<HTMLOListElement>('#hits')!;
+  const more = document.querySelector<HTMLButtonElement>('.more')!;
+  const params = new URLSearchParams(location.search);
+  input.value = params.get('q') || '';
+  const searchPath = (code: string) => code === 'en' ? '/search/' : '/search/' + code + '/';
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const q = input.value.trim();
+    if (q) location.assign(searchPath(select.value) + '?' + new URLSearchParams({ q }));
+  });
+  let hits: Hit[] = [];
+  async function showNext() {
+    more.disabled = true;
+    try {
+      const start = list.children.length;
+      const records = await Promise.all(hits.slice(start, start + 20).map(hit => hit.data()));
+      for (const record of records) {
+        const li = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = record.url;
+        link.textContent = record.meta.title || record.url;
+        link.lang = document.documentElement.lang;
+        const symbol = document.createElement('span');
+        symbol.className = 'symbol';
+        symbol.textContent = record.meta.symbol || '';
+        const snippet = document.createElement('p');
+        snippet.dir = 'auto';
+        // The index supplies highlighted snippets. Recreate only text and mark elements.
+        const excerpt = new DOMParser().parseFromString(record.excerpt, 'text/html');
+        for (const node of excerpt.body.childNodes) {
+          if (node.nodeName === 'MARK') {
+            const mark = document.createElement('mark');
+            mark.textContent = node.textContent;
+            snippet.append(mark);
+          } else snippet.append(node.textContent || '');
+        }
+        li.dir = 'auto';
+        li.append(symbol, link, snippet);
+        list.append(li);
+      }
+      more.hidden = list.children.length >= hits.length;
+    } catch {
+      status.textContent = 'The results could not be loaded. Please try again.';
+    } finally { more.disabled = false; }
+  }
+  more.addEventListener('click', showNext);
+  async function search(q: string) {
+    status.textContent = 'Searching…';
+    try {
+      const path = '/pagefind/pagefind.js';
+      const index = await import(/* @vite-ignore */ path);
+      const response = await index.search(q);
+      hits = response.results;
+      status.textContent = hits.length ? `${hits.length} result${hits.length === 1 ? '' : 's'}` : 'No documents match your search.';
+      await showNext();
+    } catch {
+      status.textContent = 'The search index could not be loaded. Please reload the page.';
+    }
+  }
+  if (input.value.trim()) void search(input.value.trim());
+</script>
+<style>
+  .search-page { max-width: 1120px; }
+  .search-bar { display: flex; align-items: end; gap: .8rem; padding: 1rem; border-block: 1px solid var(--line); background: var(--subtle); }
+  .search-bar label:first-child { flex: 1; }
+  .search-bar button { min-height: 40px; padding: .45rem 1.1rem; border: 0; border-radius: 3px; color: var(--surface); background: var(--accent); }
+  #search-status { margin: 1.5rem 0 .75rem; color: var(--muted); }
+  #hits { padding: 0; list-style: none; }
+  #hits :global(li) { border-top: 1px solid var(--line); padding: 1rem 0; }
+  #hits :global(a) { display: block; font: 500 1.4rem/1.4 var(--serif); }
+  #hits :global(p) { margin: .45rem 0 0; max-width: 85ch; }
+  @media(max-width: 640px) { .search-bar { flex-wrap: wrap; } .search-bar label:first-child { flex-basis: 100%; } }
+</style>
