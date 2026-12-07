@@ -20,7 +20,24 @@ const sectionNames: Record<string, string> = {
   coverPage: 'Identification', preface: 'Preface', preamble: 'Preamble', mainBody: 'Operative paragraphs',
   conclusions: 'Conclusions', attachments: 'Annexes', components: 'Components', collectionBody: 'Collection',
 };
-export interface TocItem { id: string; title: string; depth: number }
+export interface TocItem { id: string; title: string; depth: number; number?: string }
+
+function outlineText(node: Element): string {
+  if (node.name === 'authorialNote' || node.name === 'num') return '';
+  return node.children.map(n => typeof n === 'string' ? n : outlineText(n)).join('');
+}
+
+function outlineLabel(node: Element, heading?: Element) {
+  // A list's intro belongs to the parent paragraph. Its points have their own entries.
+  const source = heading ?? child(node, 'content') ?? child(child(node, 'list'), 'intro')
+    ?? child(node, 'intro') ?? child(node, 'p');
+  if (!source) return '';
+  const text = outlineText(source).replace(/\s+/gu, ' ').trim();
+  const prefix = Array.from(text).slice(0, 82).join('');
+  if (prefix === text) return text;
+  const clipped = /^\s/u.test(text.slice(prefix.length)) ? prefix : prefix.replace(/\s+\S{1,18}$/u, '');
+  return clipped.trimEnd() + '…';
+}
 
 // Some editions split one citation into adjacent links for the number, space and year.
 function plainLink(node?: Element | string): node is Element {
@@ -115,7 +132,10 @@ export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue
     if (name === 'item' || name === 'point') extras += ' role="listitem"';
     const numbered = ['paragraph', 'subparagraph', 'point', 'section'].includes(name);
     const number = label(child(n, 'num'));
-    if (numbered && number && id && depth <= 2) toc.push({ id, title: name === 'paragraph' ? `Paragraph ${number}` : number, depth });
+    if (numbered && id && depth <= 2) {
+      const heading = child(n, 'heading') ?? child(n, 'subheading');
+      if (number || heading) toc.push({ id, number, title: outlineLabel(n, heading), depth });
+    }
     const permalink = numbered && id ? `<a class="permalink"${attr('href', '#' + encodeURIComponent(id))}${attr('aria-label', 'Link to ' + (number || id))} data-pagefind-ignore>#</a>` : '';
     return `<${tag}${attr('id', id)}${attr('class', classes.join(' '))}${extras}>${children(n, numbered ? depth + 1 : depth)}${permalink}</${tag}>`;
   }

@@ -30,7 +30,12 @@ const dir = entry.lang === 'ara' ? 'rtl' : 'ltr';
     <div class="reader">
       <nav class="contents" lang="en" aria-label="Document contents">
         <details class="side-panel" open><summary>Contents</summary>
-          <ol>{toc.map(n => <li class={'level-' + n.depth}><a href={'#' + encodeURIComponent(n.id)}>{n.title}</a></li>)}</ol>
+          <ol>{toc.map(n => <li class={'level-' + n.depth} lang={n.depth ? language.code : 'en'} dir={n.depth ? dir : 'ltr'}>
+            <a href={'#' + encodeURIComponent(n.id)} title={n.depth ? [n.number, n.title].filter(Boolean).join(' ') : undefined}>
+              {n.number && <bdi class="toc-number">{n.number}</bdi>}
+              {n.title && <span class="toc-label">{n.title}</span>}
+            </a>
+          </li>)}</ol>
         </details>
       </nav>
       <article class="sheet" data-pagefind-body dir={dir}>

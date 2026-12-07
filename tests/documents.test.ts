@@ -57,6 +57,17 @@ test('real GA annex, table and inline notes are navigable', () => {
   assert.equal(page.unknown.size, 0);
 });
 
+test('contents identify paragraphs, nested points and annex headings with source text', () => {
+  const entry = edition('A/RES/78/249');
+  const { toc } = renderDocument(readDocument(entry.file), entry, catalogue);
+  assert.ok(toc.some(n => n.number === '1.' && n.title === 'Takes note of the reports of the Secretary-General;'));
+  assert.ok(toc.some(n => n.depth === 2 && n.number === '(a)' && n.title.startsWith('65,459,100 dollars')));
+  assert.ok(toc.some(n => n.title.startsWith('Financing of the International Residual Mechanism')));
+  const arabic = edition('S/RES/2728 (2024)', 'ara');
+  const item = renderDocument(readDocument(arabic.file), arabic, catalogue).toc.find(n => n.depth === 1);
+  assert.match(item!.title, /[\u0600-\u06ff]/);
+});
+
 test('body citations link to the viewer and the corresponding UN original once per citation', () => {
   for (const lang of ['eng', 'ara']) {
     const entry = edition('S/RES/2728 (2024)', lang);
