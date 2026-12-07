@@ -3,35 +3,46 @@ import { revision } from '../lib/build';
 import { Button } from '@/components/ui/button';
 import '../styles/ui.css';
 import '../styles/site.css';
-interface Props { title: string; lang?: string; description?: string }
-const { title, lang = 'en', description = 'Explore and read United Nations documents in their available languages.' } = Astro.props;
+import { localizedPath, translator, type Locale } from '../lib/i18n';
+interface Props { title: string; locale: Locale; contentLang?: string }
+const { title, locale, contentLang = locale } = Astro.props;
+const t = translator(locale);
+const path = (value: string) => localizedPath(value, locale);
+const alternate = locale === 'en' ? 'ja' : 'en';
+const currentPath = locale === 'ja' ? Astro.url.pathname.slice(3) : Astro.url.pathname;
+const alternatePath = localizedPath(currentPath, alternate);
 ---
 <!doctype html>
-<html lang={lang}>
+<html lang={contentLang}>
   <head>
     <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-    <meta name="description" content={description}/>
+    <meta name="description" lang={locale} content={t('Explore and read United Nations documents in their available languages.')}/>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}/>
     <slot name="head"/>
-    <title>{title} · UN Document Viewer</title>
+    <title lang={locale}>{title} · {t('UN Document Viewer')}</title>
     <script is:inline>
       try { document.documentElement.dataset.theme = localStorage.getItem('viewer-theme') || ''; } catch {}
     </script>
   </head>
-  <body>
-    <a class="skip" href="#viewer-main" lang="en">Skip to content</a>
-    <header class="mast" lang="en"><div class="wrap mast-inner">
-      <a class="brand" href="/"><i class="globe" aria-hidden="true"></i> UN Document Viewer</a>
-      <nav aria-label="Main navigation"><a href="/documents/">Documents</a><a href="/search/">Search</a><a href="/about/">About</a>
-        <Button variant="outline" size="icon" className="theme tw:rounded-full" type="button" aria-label="Toggle dark mode" title="Toggle dark mode"><span aria-hidden="true">◐</span></Button>
+  <body lang={locale}>
+    <a class="skip" href="#viewer-main">{t('Skip to content')}</a>
+    <header class="mast"><div class="wrap mast-inner">
+      <a class="brand" href={path('/')}><i class="globe" aria-hidden="true"></i> {t('UN Document Viewer')}</a>
+      <nav aria-label={t('Main navigation')}><a href={path('/documents/')}>{t('Documents')}</a><a href={path('/search/')}>{t('Search')}</a><a href={path('/about/')}>{t('About')}</a>
+        <a class="locale-switch" href={alternatePath} lang={alternate} hreflang={alternate}>{alternate === 'ja' ? '日本語' : 'English'}</a>
+        <Button variant="outline" size="icon" className="theme tw:rounded-full" type="button" aria-label={t('Toggle dark mode')} title={t('Toggle dark mode')}><span aria-hidden="true">◐</span></Button>
       </nav>
     </div></header>
     <main id="viewer-main"><slot/></main>
-    <footer class="wrap footer" lang="en"><div><strong>UN Document Viewer</strong><p>Independent viewer. Source: United Nations. UNxml supplies unofficial copies of official electronic documents.</p></div>
-      <div><a href="/about/">Sources &amp; coverage</a><a class="revision" href={'https://github.com/ZARUJU/un-viewer/commit/' + revision}>Build {revision.slice(0, 8)}</a></div>
+    <footer class="wrap footer"><div><strong>{t('UN Document Viewer')}</strong><p>{t('Independent viewer. Source: United Nations. UNxml supplies unofficial copies of official electronic documents.')}</p></div>
+      <div><a href={path('/about/')}>{t('Sources & coverage')}</a><a class="revision" href={'https://github.com/ZARUJU/un-viewer/commit/' + revision}>{t('Build')} {revision.slice(0, 8)}</a></div>
     </footer>
     <script>
+      import { syncLocaleLink } from '../lib/locale-link';
+      syncLocaleLink();
+      window.addEventListener('hashchange', syncLocaleLink);
+      window.addEventListener('pageshow', syncLocaleLink);
       const root = document.documentElement;
       const button = document.querySelector<HTMLButtonElement>('.theme')!;
       const media = matchMedia('(prefers-color-scheme: dark)');

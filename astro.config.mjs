@@ -6,6 +6,7 @@ import sirv from 'sirv';
 
 export default defineConfig({
   site: 'https://un-viewer.zaruju.org',
+  i18n: { defaultLocale: 'en', locales: ['en', 'ja'] },
   output: 'static',
   trailingSlash: 'always',
   integrations: [react()],

@@ -2,33 +2,42 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SelectField } from '@/components/SelectField';
-import Shell from '../../layouts/Shell.astro';
-import { getCatalogue } from '../../lib/documents';
-import { languages } from '../../lib/documents/languages';
-import '../../styles/catalogue.css';
+import Shell from '@/layouts/Shell.astro';
+import { getCatalogue } from '@/lib/documents';
+import { languages, type Language } from '@/lib/documents/languages';
+import '@/styles/catalogue.css';
+import { localeRoutes, translator, localizedPath, languageName } from '@/lib/i18n';
 
 export function getStaticPaths() {
   const available = new Set(getCatalogue().entries.map(e => e.lang));
-  return [...available].map(k => ({ params: { language: k === 'eng' ? undefined : languages[k].code }, props: { edition: languages[k] } }));
+  return localeRoutes().flatMap(({ params, props }) => [...available].map(k => ({
+    params: { ...params, language: k === 'eng' ? undefined : languages[k].code },
+    props: { ...props, edition: languages[k] },
+  })));
 }
-const { edition } = Astro.props;
+const { edition, locale } = Astro.props;
+const t = translator(locale);
 const available = new Set(getCatalogue().entries.map(e => e.lang));
 ---
-<Shell title="Full-text search" lang={edition.code}>
-  <div class="wrap page search-page" lang="en">
-    <h1>Full-text search</h1>
-    <p class="lead">Search document titles, document symbols, and the original text in the selected language.</p>
+<!-- Pagefind reads the root language to load the selected document index. -->
+<Shell {locale} title={t('Full-text search')} contentLang={edition.code}>
+  <div class="wrap page search-page">
+    <h1>{t('Full-text search')}</h1>
+    <p class="lead">{t('Search document titles, document symbols, and the original text in the selected language.')}</p>
     <form class="search-bar" role="search">
-      <label>Search terms<Input className="tw:h-10 tw:bg-background" name="q" type="search" placeholder="Document symbol, phrase, or keyword" dir="auto" required/></label>
-      <SelectField name="edition" label="Language" defaultValue={edition.code}
-        options={Object.entries(languages).filter(([k]) => available.has(k as keyof typeof languages)).map(([, l]) => [l.code, l.name])}/>
-      <Button type="submit" className="tw:h-10">Search</Button>
+      <label>{t('Search terms')}<Input className="tw:h-10 tw:bg-background" name="q" type="search" placeholder={t('Document symbol, phrase, or keyword')} dir="auto" required/></label>
+      <SelectField name="edition" label={t('Document language')} defaultValue={edition.code}
+        options={Object.entries(languages).filter(([k]) => available.has(k as keyof typeof languages)).map(([k, l]) => [l.code, languageName(k as Language, locale)])}/>
+      <Button type="submit" className="tw:h-10">{t('Search')}</Button>
     </form>
-    <noscript><p>Full-text search requires JavaScript. <a href="/documents/">Browse the document catalogue</a>.</p></noscript>
-    <p id="search-status" role="status"></p><ol id="hits"></ol><Button type="button" variant="outline" className="more" hidden>More results</Button>
+    <noscript><p>{t('Full-text search requires JavaScript.')} <a href={localizedPath('/documents/', locale)}>{t('Browse the document catalogue')}</a></p></noscript>
+    <p id="search-status" role="status"></p><ol id="hits"></ol><Button type="button" variant="outline" className="more" hidden>{t('More results')}</Button>
   </div>
 </Shell>
 <script>
+  import { localizedPath, translator } from '@/lib/i18n';
+  const locale = document.body.lang === 'ja' ? 'ja' : 'en';
+  const t = translator(locale);
   interface Hit { data(): Promise<{ url: string; excerpt: string; meta: { title?: string; symbol?: string } }> }
   const form = document.querySelector<HTMLFormElement>('.search-bar')!;
   const input = form.querySelector('input')!;
@@ -38,7 +47,7 @@ const available = new Set(getCatalogue().entries.map(e => e.lang));
   const more = document.querySelector<HTMLButtonElement>('.more')!;
   const params = new URLSearchParams(location.search);
   input.value = params.get('q') || '';
-  const searchPath = (code: string) => code === 'en' ? '/search/' : '/search/' + code + '/';
+  const searchPath = (code: string) => localizedPath(code === 'en' ? '/search/' : '/search/' + code + '/', locale);
   form.addEventListener('submit', event => {
     event.preventDefault();
     const q = input.value.trim();
@@ -53,9 +62,9 @@ const available = new Set(getCatalogue().entries.map(e => e.lang));
       for (const record of records) {
         const li = document.createElement('li');
         const link = document.createElement('a');
-        link.href = record.url;
+        link.href = localizedPath(record.url, locale);
         link.textContent = record.meta.title || record.url;
-        link.lang = document.documentElement.lang;
+        li.lang = document.documentElement.lang;
         const symbol = document.createElement('span');
         symbol.className = 'symbol';
         symbol.textContent = record.meta.symbol || '';
@@ -76,21 +85,22 @@ const available = new Set(getCatalogue().entries.map(e => e.lang));
       }
       more.hidden = list.children.length >= hits.length;
     } catch {
-      status.textContent = 'The results could not be loaded. Please try again.';
+      status.textContent = t('The results could not be loaded. Please try again.');
     } finally { more.disabled = false; }
   }
   more.addEventListener('click', showNext);
   async function search(q: string) {
-    status.textContent = 'Searching…';
+    status.textContent = t('Searching…');
     try {
       const path = '/pagefind/pagefind.js';
       const index = await import(/* @vite-ignore */ path);
       const response = await index.search(q);
       hits = response.results;
-      status.textContent = hits.length ? `${hits.length} result${hits.length === 1 ? '' : 's'}` : 'No documents match your search.';
+      status.textContent = hits.length === 0 ? t('No documents match your search.')
+        : locale === 'ja' ? `${hits.length} 件の検索結果` : `${hits.length} result${hits.length === 1 ? '' : 's'}`;
       await showNext();
     } catch {
-      status.textContent = 'The search index could not be loaded. Please reload the page.';
+      status.textContent = t('The search index could not be loaded. Please reload the page.');
     }
   }
   if (input.value.trim()) void search(input.value.trim());

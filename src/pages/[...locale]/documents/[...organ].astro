@@ -1,0 +1,122 @@
+---
+import { Button } from '@/components/ui/button';
+import { SelectField } from '@/components/SelectField';
+import Shell from '@/layouts/Shell.astro';
+import { getCatalogue } from '@/lib/documents';
+import { languages, organs, type Organ, type Language } from '@/lib/documents/languages';
+import { formattedDate } from '@/lib/build';
+import '@/styles/catalogue.css';
+import { localeRoutes, translator, localizedPath, organNames, metadataLabel, languageName, documentCount } from '@/lib/i18n';
+
+export function getStaticPaths() {
+  const collections = [undefined, ...Object.keys(organs) as Organ[]];
+  return localeRoutes().flatMap(({ params, props }) => collections.map(organ => ({
+    params: { ...params, organ }, props: { ...props, organ },
+  })));
+}
+const { organ, locale } = Astro.props;
+const t = translator(locale);
+const names = organNames(locale);
+const path = (value: string) => localizedPath(value, locale);
+const catalogue = getCatalogue();
+const records = catalogue.records.filter(e => !organ || e.organ === organ).sort((a, b) => b.date.localeCompare(a.date) || a.symbol.localeCompare(b.symbol, 'en', { numeric: true }));
+const title = organ ? names[organ] : t('All documents');
+const values = (items: string[]) => [...new Set(items.filter(Boolean))].sort((a,b) => a.localeCompare(b, 'en', { numeric: true }));
+const available = new Set(records.flatMap(e => catalogue.editionsOf(e).map(v => v.lang)));
+const fields = [
+  ...organ ? [] : [{ key: 'organ', name: t('Organ'), options: Object.entries(names) }],
+  { key: 'year', name: t('Year'), options: values(records.map(e => e.date.slice(0,4))).reverse().map(x => [x,x]) },
+  { key: 'session', name: t('Session'), options: values(records.map(e => e.session)).map(x => [x,x]) },
+  { key: 'type', name: t('Document type'), options: values(records.map(e => e.type)).map(x => [x, metadataLabel(x, locale)]) },
+  { key: 'lang', name: t('Document language'), options: Object.entries(languages).filter(([k]) => available.has(k as keyof typeof languages)).map(([k]) => [k, languageName(k as Language, locale)]) },
+].filter(field => field.options.length);
+---
+<Shell {title} {locale}><div class="wrap page">
+  <h1>{title}</h1>
+  <nav class="collection-nav" aria-label={t('Collections')}><a href={path('/documents/')} aria-current={!organ ? 'page' : undefined}>{t('All documents')}</a>
+    {Object.entries(names).map(([k,v]) => <a href={path('/documents/' + k + '/')} aria-current={organ === k ? 'page' : undefined}>{v}</a>)}</nav>
+  <form class="filters" hidden>
+    {fields.map(f => <SelectField name={f.key} label={f.name} options={[['', t('All')], ...f.options]}/>)}
+    <Button type="reset" variant="outline" className="tw:h-10">{t('Clear filters')}</Button>
+  </form>
+  <div class="results-head"><p id="record-count" role="status">{documentCount(records.length, locale)}</p><a href={path('/search/')}>{t('Search full text')} →</a></div>
+  <div class="table-scroll"><table class="records">
+    <thead><tr><th scope="col">{t('Document')}</th><th scope="col">{t('Organ / type')}</th><th scope="col">{t('Date')}</th><th scope="col">{t('Editions')}</th></tr></thead>
+    <tbody>{records.map(e => {
+      const editions = catalogue.editionsOf(e);
+      return <tr data-organ={e.organ} data-year={e.date.slice(0,4)} data-session={e.session} data-type={e.type} data-lang={editions.map(v => v.lang).join(' ')}>
+        <td><a class="doc-link" href={path(e.path)}>{(e.symbol || e.isbn) && <span class="symbol">{e.symbol || e.isbn}</span>}<strong dir="auto" lang={languages[e.lang].code}>{e.title}</strong></a></td>
+        <td>{names[e.organ]}<small>{metadataLabel(e.type, locale)}</small></td><td><time datetime={e.date}>{formattedDate(e.date, locale)}</time></td>
+        <td><div class="lang-nav">{editions.map(v => <a href={path(v.path)} data-lang={v.lang} data-title={v.title} hreflang={languages[v.lang].code} aria-label={languageName(v.lang, locale)}>{languages[v.lang].code.toUpperCase()}</a>)}</div></td>
+      </tr>;
+    })}</tbody>
+  </table></div>
+  <p id="no-records" hidden>{t('No documents match these filters.')}</p>
+  <nav class="pager" aria-label={t('Catalogue pages')} hidden><Button type="button" variant="outline" id="prev">← {t('Previous')}</Button><span></span><Button type="button" variant="outline" id="next">{t('Next')} →</Button></nav>
+</div></Shell>
+<script>
+  import { documentCount } from '@/lib/i18n';
+  import { syncLocaleLink } from '@/lib/locale-link';
+  const locale = document.body.lang === 'ja' ? 'ja' : 'en';
+  const form = document.querySelector<HTMLFormElement>('.filters')!;
+  const controls = [...form.querySelectorAll('select')];
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>('.records tbody tr')];
+  const pager = document.querySelector<HTMLElement>('.pager')!;
+  const prev = pager.querySelector<HTMLButtonElement>('#prev')!;
+  const next = pager.querySelector<HTMLButtonElement>('#next')!;
+  const url = new URL(location.href);
+  for (const control of controls) {
+    const requested = url.searchParams.get(control.name);
+    if (requested && [...control.options].some(o => o.value === requested)) control.value = requested;
+  }
+  let page = Number(url.searchParams.get('page')) || 1;
+  const size = 25;
+  function update() {
+    const filters = controls.filter(s => s.value);
+    const filtered = rows.filter(row => filters.every(s => s.name === 'lang'
+      ? row.dataset.lang?.split(' ').includes(s.value) : row.dataset[s.name] === s.value));
+    const pages = Math.max(1, Math.ceil(filtered.length / size));
+    page = Math.min(pages, Math.max(1, Math.trunc(page)));
+    rows.forEach(row => row.hidden = true);
+    for (const row of filtered.slice((page - 1) * size, page * size)) {
+      row.hidden = false;
+      const lang = form.querySelector<HTMLSelectElement>('[name=lang]')?.value || 'eng';
+      const editions = [...row.querySelectorAll<HTMLAnchorElement>('.lang-nav a')];
+      const selected = editions.find(a => a.dataset.lang === lang) ?? editions[0];
+      const link = row.querySelector<HTMLAnchorElement>('.doc-link')!;
+      link.href = selected.href;
+      const title = link.querySelector('strong')!;
+      title.textContent = selected.dataset.title!;
+      title.lang = selected.hreflang;
+    }
+    for (const s of controls) {
+      if (s.value) url.searchParams.set(s.name, s.value);
+      else url.searchParams.delete(s.name);
+    }
+    if (page > 1) url.searchParams.set('page', String(page));
+    else url.searchParams.delete('page');
+    history.replaceState(null, '', url);
+    syncLocaleLink();
+    document.querySelector('#record-count')!.textContent = documentCount(filtered.length, locale);
+    document.querySelector<HTMLElement>('#no-records')!.hidden = filtered.length > 0;
+    pager.hidden = pages <= 1;
+    pager.querySelector('span')!.textContent = locale === 'ja' ? `${page} / ${pages} ページ` : `Page ${page} of ${pages}`;
+    prev.disabled = page === 1;
+    next.disabled = page === pages;
+  }
+  form.hidden = false;
+  form.addEventListener('change', () => { page = 1; update(); });
+  form.addEventListener('reset', () => {
+    page = 1;
+    // Read the controls after the browser restores their default values.
+    setTimeout(update, 0);
+  });
+  function turn(delta: number) {
+    page += delta;
+    update();
+    document.querySelector('#record-count')?.scrollIntoView({ block: 'start' });
+  }
+  prev.addEventListener('click', () => turn(-1));
+  next.addEventListener('click', () => turn(1));
+  update();
+</script>

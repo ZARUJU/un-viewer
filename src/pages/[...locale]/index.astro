@@ -1,0 +1,54 @@
+---
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import Shell from '@/layouts/Shell.astro';
+import { getCatalogue, preferred } from '@/lib/documents';
+import { languages } from '@/lib/documents/languages';
+import { formattedDate } from '@/lib/build';
+import { localeRoutes, localizedPath, translator, organNames, documentCount } from '@/lib/i18n';
+export const getStaticPaths = localeRoutes;
+const { locale } = Astro.props;
+const t = translator(locale);
+const path = (value: string) => localizedPath(value, locale);
+const catalogue = getCatalogue();
+const featured = preferred(catalogue.symbols.get('S/RES/2728(2024)')!);
+---
+<Shell {locale} title={t('Document library')}>
+  <div class="wrap page">
+    <div class="library-intro">
+      <div>
+        <h1>{t('Document library')}</h1>
+        <p class="lead">{t('Search UN resolutions, decisions, statements, and treaty texts.')}</p>
+        <form class="library-search" action={path('/search/')} role="search"><Input className="tw:h-10 tw:flex-1 tw:rounded-r-none tw:bg-background" aria-label={t('Search documents')} type="search" name="q" placeholder={t('Document symbol or keyword')} required/><Button type="submit" className="tw:h-10 tw:rounded-l-none">{t('Search')}</Button></form>
+        <a class="action" href={path('/documents/')}>{locale === 'ja' ? documentCount(catalogue.records.length, locale) + 'を見る' : 'Browse ' + documentCount(catalogue.records.length, locale)} <span aria-hidden="true">→</span></a>
+      </div>
+      <article class="featured"><p class="kicker">{t('Featured document')}</p><p class="symbol">{featured.symbol}</p>
+        <h2 lang={languages[featured.lang].code}><a href={path(featured.path)}>{featured.title}</a></h2>
+        <p>{organNames(locale)[featured.organ]} · {formattedDate(featured.date, locale)}</p><a href={path(featured.path)}>{t('Read resolution')} →</a>
+      </article>
+    </div>
+    <section aria-labelledby="collections"><div class="section-head"><h2 id="collections">{t('Collections')}</h2><span class="count">{catalogue.entries.length} {locale === 'ja' ? '件の言語版' : 'language editions'}</span></div>
+      <div class="collections">{Object.entries(organNames(locale)).map(([slug, name]) => <a href={path('/documents/' + slug + '/')}>
+        <strong>{name}</strong>
+        <span>{documentCount(catalogue.records.filter(e => e.organ === slug).length, locale)} <b aria-hidden="true">→</b></span>
+      </a>)}</div>
+    </section>
+  </div>
+</Shell>
+<style>
+  .library-intro { display: grid; grid-template-columns: 1.55fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; margin-bottom: clamp(2rem, 4vw, 3rem); }
+  h1 { margin-bottom: 1rem; }
+  .library-search { display: flex; max-width: 34rem; margin-block: 1.5rem 1rem; }
+  .action { display: inline-flex; gap: 1rem; color: var(--accent); text-decoration: none; font-weight: 600; }
+  .featured { border: 1px solid var(--line); border-radius: .4rem; background: var(--surface); padding: 1.25rem 1.5rem; }
+  .featured .symbol { margin: .5rem 0 .35rem; }
+  .featured h2 { margin: 0 0 .6rem; }
+  .featured h2 a { color: var(--text); text-decoration: none; }
+  .featured p, .count { color: var(--muted); }
+  .collections { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .collections a { display: grid; border-block: 1px solid var(--line); padding: 1.3rem 1rem; text-decoration: none; color: var(--muted); }
+  .collections a:hover { background: var(--subtle); }
+  .collections strong { font: 600 1.25rem var(--sans); color: var(--text); margin-bottom: .75rem; }
+  .collections b { float: right; }
+  @media(max-width: 700px) { .library-intro, .collections { grid-template-columns: 1fr; } .count { font-size: .82rem; } }
+</style>

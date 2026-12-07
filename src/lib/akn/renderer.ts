@@ -2,6 +2,7 @@ import { AKN, child, elements, label, primaryDocument, type Element } from './pa
 import { officialUrl, resolve } from '../documents/resolver';
 import type { Catalogue } from '../documents/index';
 import type { Entry } from '../documents/loader';
+import { localizedPath, translator, metadataLabel, type Locale } from '../i18n';
 
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const attr = (name: string, value?: string) => value ? ` ${name}="${escape(value)}"` : '';
@@ -49,7 +50,8 @@ function plainLink(node?: Element | string): node is Element {
     && !!node.attrs.href && Object.keys(node.attrs).length === 1;
 }
 
-export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue) {
+export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue, locale: Locale = 'en') {
+  const t = translator(locale);
   const primary = primaryDocument(root);
   const sections = [...elements(primary), ...elements(root).filter(n => n !== primary)].filter(n => n.name !== 'meta');
   const ids = new Set<string>();
@@ -115,10 +117,11 @@ export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue
       const target = catalogue.expressions.get(href.split('#')[0]);
       if (!href.startsWith('#') && href !== entry.path) related.set(href, target?.symbol || label(n) || a.showAs || href);
       const original = target && (target.original ?? officialUrl(target.symbol, target));
-      const title = target ? `Read ${target.symbol || target.title} in UN Document Viewer` : undefined;
-      const link = `<a${attr('id', id)}${attr('href', href)}${attr('title', title)}>${text}</a>`;
+      const targetName = target?.symbol || target?.title;
+      const title = targetName && (locale === 'ja' ? targetName + ' を国連文書ビューアで読む' : `Read ${targetName} in UN Document Viewer`);
+      const link = `<a${attr('id', id)}${attr('href', localizedPath(href, locale))}${attr('title', title)}>${text}</a>`;
       if (!target || !original) return link;
-      return link + `<a class="citation-original" lang="en" dir="ltr"${attr('href', original)}${attr('aria-label', 'UN original: ' + (target.symbol || target.title))} data-pagefind-ignore>UN original ↗</a>`;
+      return link + `<a class="citation-original" lang="${locale}" dir="ltr"${attr('href', original)}${attr('aria-label', t('UN original') + ' · ' + targetName)} data-pagefind-ignore>${t('UN original')} ↗</a>`;
     }
     // All markup, attribute names and CSS tokens are selected here, never copied from XML.
     const known = Object.hasOwn(tags, name);
@@ -142,7 +145,7 @@ export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue
       const heading = child(n, 'heading') ?? child(n, 'subheading');
       if (number || heading) toc.push({ id, number, title: outlineLabel(n, heading), depth: Math.min(depth, 2) });
     }
-    const permalink = numbered && id ? `<a class="permalink"${attr('href', '#' + encodeURIComponent(id))}${attr('aria-label', 'Link to ' + (number || id))} data-pagefind-ignore>#</a>` : '';
+    const permalink = numbered && id ? `<a class="permalink" lang="${locale}"${attr('href', '#' + encodeURIComponent(id))}${attr('aria-label', locale === 'ja' ? (number || id) + ' へのリンク' : 'Link to ' + (number || id))} data-pagefind-ignore>#</a>` : '';
     return `<${tag}${attr('id', id)}${attr('class', classes.join(' '))}${extras}>${children(n, numbered ? depth + 1 : depth)}${permalink}</${tag}>`;
   }
 
@@ -151,15 +154,15 @@ export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue
   if (entry.type === 'decision') labels.mainBody = 'Decision';
   const html = sections.map(n => {
     const id = assigned.get(n) ?? assign(n, 'section-' + n.name);
-    const title = Object.hasOwn(labels, n.name) ? labels[n.name] : n.name;
+    const title = Object.hasOwn(labels, n.name) ? metadataLabel(labels[n.name], locale) : n.name;
     if (!Object.hasOwn(sectionNames, n.name)) unknown.add(n.qualifiedName);
     toc.push({ id, title, depth: 0 });
     const body = children(n, 1);
     if (n.name === 'coverPage' || n.name === 'preface') {
-      return `<details${attr('id', id)} class="document-section front-matter"><summary lang="en" dir="ltr" data-pagefind-ignore>${escape(title)}</summary>${body}</details>`;
+      return `<details${attr('id', id)} class="document-section front-matter"><summary lang="${locale}" dir="ltr" data-pagefind-ignore>${escape(title)}</summary>${body}</details>`;
     }
-    return `<section${attr('id', id)} class="document-section"><h2 lang="en" dir="ltr" data-pagefind-ignore>${escape(title)}</h2>${body}</section>`;
+    return `<section${attr('id', id)} class="document-section"><h2 lang="${locale}" dir="ltr" data-pagefind-ignore>${escape(title)}</h2>${body}</section>`;
   }).join('');
-  if (notes.length) toc.push({ id: 'viewer-footnotes', title: 'Footnotes', depth: 0 });
+  if (notes.length) toc.push({ id: 'viewer-footnotes', title: t('Footnotes'), depth: 0 });
   return { html, notes, toc, related, unknown };
 }

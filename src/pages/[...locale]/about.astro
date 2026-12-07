@@ -1,0 +1,22 @@
+---
+import Shell from '@/layouts/Shell.astro';
+import { getCatalogue } from '@/lib/documents';
+import { sources } from '@/lib/documents/sources';
+import { localeRoutes, translator, documentCount } from '@/lib/i18n';
+export const getStaticPaths = localeRoutes;
+const { locale } = Astro.props;
+const t = translator(locale);
+const c = getCatalogue();
+---
+<Shell {locale} title={t('About the collection')}><div class="wrap page"><article class="about">
+  <h1>{t('About the collection')}</h1>
+  <p class="lead">{t('UN Document Viewer is an independent research interface for documents published in machine-readable form by the United Nations.')}</p>
+  <h2>{t('Coverage')}</h2><p>{locale === 'ja'
+    ? <><strong>{documentCount(c.records.length, locale)}</strong>を、言語版を合わせて {c.entries.length} 件収録しています。各文書から収録済みの言語版に移動できます。</>
+    : <>This edition contains <strong>{documentCount(c.records.length, locale)}</strong> across {c.entries.length} language editions. Language links appear where an edition is included.</>}</p>
+  <h2>{t('Sources')}</h2><p>{t('The United Nations is the source of the information. UNxml prepares unofficial AKN4UN copies from official electronic documents for informational use. Each record links to its pinned XML source and, when identifiable, the official United Nations document.')}</p>
+  <ul>{sources.map(s => <li>{s.coverage[locale]} <a href={'https://github.com/UNxml/' + s.repo}>{s.repo}</a></li>)}
+  <li><a href="https://unsceb-hlcm.github.io/">Akoma Ntoso for the United Nations</a></li></ul>
+  <h2>{t('Document identifiers')}</h2><p>{t('Each edition has a permanent address derived from its FRBR Expression. Paragraph links preserve the source’s element identifiers. The metadata panel lists the Work, Expression and Manifestation supplied by UNxml.')}</p>
+</article></div></Shell>
+<style>.about { max-width: 72ch; } h2 { margin-top: 2rem; } li { margin-bottom: .4rem; }</style>

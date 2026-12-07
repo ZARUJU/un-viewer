@@ -1,0 +1,82 @@
+---
+import Shell from '@/layouts/Shell.astro';
+import Metadata from '@/components/Metadata.astro';
+import { getCatalogue } from '@/lib/documents';
+import { readDocument } from '@/lib/documents/loader';
+import { languages, type Language } from '@/lib/documents/languages';
+import { renderDocument } from '@/lib/akn/renderer';
+import { metadata } from '@/lib/akn/metadata';
+import { formattedDate } from '@/lib/build';
+import '@/styles/viewer.css';
+import { localeRoutes, localizedPath, translator, organNames, languageName, metadataLabel } from '@/lib/i18n';
+
+export function getStaticPaths() {
+  return localeRoutes().flatMap(({ params, props }) => getCatalogue().entries.map(entry => ({
+    params: { ...params, uri: entry.path.slice('/akn/'.length, -1) }, props: { ...props, entry },
+  })));
+}
+const { entry, locale } = Astro.props;
+const t = translator(locale);
+const path = (value: string) => localizedPath(value, locale);
+const root = readDocument(entry.file);
+const catalogue = getCatalogue();
+const editions = catalogue.editionsOf(entry);
+const { html, notes, toc, related, unknown } = renderDocument(root, entry, catalogue, locale);
+if (unknown.size) console.warn(entry.file, [...unknown]);
+const language = languages[entry.lang];
+const dir = entry.lang === 'ara' ? 'rtl' : 'ltr';
+---
+<Shell {locale} title={entry.title} contentLang={language.code}>
+  <Fragment slot="head">{editions.map(e => <link rel="alternate" hreflang={languages[e.lang].code} href={new URL(path(e.path), Astro.site)}/>)}</Fragment>
+  <div class="wrap">
+    <nav class="breadcrumbs" aria-label={t('Breadcrumb')}><a href={path('/documents/')}>{t('Documents')}</a> / <a href={path('/documents/' + entry.organ + '/')}>{organNames(locale)[entry.organ]}</a> / <span>{entry.symbol || entry.isbn || metadataLabel(entry.type, locale)}</span></nav>
+    <div class="reader">
+      <nav class="contents" aria-label={t('Document contents')}>
+        <details class="side-panel" open><summary>{t('Contents')}</summary>
+          <ol>{toc.map(n => <li class={'level-' + n.depth} lang={n.depth ? language.code : locale} dir={n.depth ? dir : 'ltr'}>
+            <a href={'#' + encodeURIComponent(n.id)} title={n.depth ? [n.number, n.title].filter(Boolean).join(' ') : undefined}>
+              {n.number && <bdi class="toc-number">{n.number}</bdi>}
+              {n.title && <span class="toc-label">{n.title}</span>}
+            </a>
+          </li>)}</ol>
+        </details>
+      </nav>
+      <article class="sheet" data-pagefind-body lang={language.code} dir={dir}>
+        <header class="document-head">
+          <p class="kicker" lang={locale} dir="ltr" data-pagefind-ignore>{organNames(locale)[entry.organ]} · {metadataLabel(entry.type, locale)}</p>
+          <h1 data-pagefind-meta="title">{entry.title}</h1>
+          <p class="doc-line">{(entry.symbol || entry.isbn) && <bdi class="symbol" data-pagefind-meta="symbol">{entry.symbol || entry.isbn}</bdi>} <time lang={locale} datetime={entry.date}>{formattedDate(entry.date, locale)}</time></p>
+          <nav class="lang-nav" dir="ltr" lang={locale} aria-label={t('Document editions')} data-pagefind-ignore>
+            {Object.entries(languages).map(([key, l]) => {
+              const e = editions.find(v => v.lang === key);
+              return e && <a href={path(e.path)} hreflang={l.code} title={languageName(key as Language, locale)} aria-label={languageName(key as Language, locale)} aria-current={e.path === entry.path ? 'page' : undefined}>{l.code.toUpperCase()}</a>;
+            })}
+          </nav>
+        </header>
+        <div class="prose" set:html={html}/>
+        {!!notes.length && <section id="viewer-footnotes" class="document-section prose"><h2 lang={locale} dir="ltr" data-pagefind-ignore>{t('Footnotes')}</h2>
+          {notes.map(n => <aside id={n.id} class="footnote"><a href={'#' + encodeURIComponent(n.reference)} lang={locale} aria-label={locale === 'ja' ? '脚注 ' + n.marker + ' の参照元に戻る' : 'Return to note ' + n.marker}>{n.marker} ↩</a><div set:html={n.html}/></aside>)}
+        </section>}
+      </article>
+      <aside class="metadata"><Metadata {entry} {locale} groups={metadata(root).groups} {related}/></aside>
+    </div>
+  </div>
+  <script>
+    const panels = document.querySelectorAll<HTMLDetailsElement>('.side-panel');
+    const mobile = matchMedia('(max-width: 900px)');
+    const resize = () => panels.forEach(panel => panel.open = !mobile.matches);
+    resize();
+    mobile.addEventListener('change', resize);
+    const highlight = () => {
+      const target = document.getElementById(location.hash.slice(1));
+      if (target instanceof HTMLDetailsElement) target.open = true;
+      const links = document.querySelectorAll<HTMLAnchorElement>('.contents a');
+      for (const link of links) {
+        if (link.hash === location.hash) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    };
+    highlight();
+    window.addEventListener('hashchange', highlight);
+  </script>
+</Shell>

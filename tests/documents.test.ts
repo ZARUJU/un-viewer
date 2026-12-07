@@ -86,6 +86,20 @@ test('body citations link to the viewer and the corresponding UN original once p
   assert.ok(notes.some(n => n.html.includes('href="https://docs.un.org/en/A/RES/60/1">60/1</a>')));
 });
 
+test('Japanese viewer labels preserve Arabic source text, paragraph anchors and citation targets', () => {
+  const entry = edition('S/RES/2728 (2024)', 'ara');
+  const root = readDocument(entry.file);
+  const english = renderDocument(root, entry, catalogue, 'en');
+  const japanese = renderDocument(root, entry, catalogue, 'ja');
+  assert.deepEqual(japanese.toc.filter(n => n.depth), english.toc.filter(n => n.depth));
+  assert.deepEqual(japanese.toc.map(n => n.id), english.toc.map(n => n.id));
+  assert.ok(japanese.toc.some(n => n.title === '前文'));
+  const target = edition('S/RES/2720 (2023)', 'ara');
+  assert.ok(japanese.html.includes(`href="/ja${target.path}"`));
+  assert.ok(japanese.html.includes('href="https://docs.un.org/ar/S/RES/2720(2023)"'));
+  assert.match(japanese.html, />国連原本 ↗<\/a>/);
+});
+
 test('all six actual editions resolve within their own language, even with inconsistent Work IRIs', () => {
   const entry = edition('S/RES/2728 (2024)', 'ara');
   assert.equal(catalogue.editionsOf(entry).length, 6);
