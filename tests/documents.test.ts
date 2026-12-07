@@ -109,3 +109,51 @@ test('unresolved text survives, attributes and markup are escaped, and internal 
   assert.ok([...unknown].some(n => n.includes('novel')));
   assert.equal(resolve('https://undocs.org/en/A/RES/60/1', entry, catalogue, new Set()), 'https://docs.un.org/en/A/RES/60/1');
 });
+
+test('decisions, drafts, statements and resolutions retain their collection and date meanings', () => {
+  const decision = edition('A/DEC/78/401');
+  assert.equal(decision.type, 'decision');
+  assert.match(decision.title, /Credentials Committee/);
+  const draft = edition('S/2023/212');
+  assert.equal(draft.dateLabel, 'Voted on');
+  assert.equal(draft.date, '2023-03-27');
+  assert.match(draft.type, /not adopted/);
+  assert.ok(metadata(readDocument(draft.file)).groups['Voting outcome'].length);
+  assert.equal(edition('S/PRST/2024/1').type, 'Presidential statement');
+  for (const symbol of ['A/HRC/RES/54/10', 'E/RES/2024/1', 'UNEP/EA.2/Res.1']) {
+    const e = edition(symbol);
+    assert.equal(resolve(symbol, e, catalogue, new Set()), e.path);
+    assert.ok(renderDocument(readDocument(e.file), e, catalogue).toc.length > 1);
+  }
+});
+
+test('the CISG and its publication have separate FRBR records and article anchors', () => {
+  const entries = catalogue.records.filter(e => e.organ === 'uncitral');
+  assert.equal(entries.length, 2);
+  const convention = entries.find(e => e.type === 'convention')!;
+  const publication = entries.find(e => e.type === 'Publication')!;
+  assert.ok(convention.original?.startsWith('https://treaties.un.org/'));
+  assert.equal(publication.isbn, '978-92-1-133699-3');
+  for (const e of entries) {
+    const page = renderDocument(readDocument(e.file), e, catalogue);
+    const articles = page.toc.filter(n => /^Article \d+/i.test(n.number || ''));
+    assert.equal(articles.length, 101);
+    assert.ok(page.html.includes(`id="${articles[100].id}"`));
+    assert.equal(page.unknown.size, 0);
+  }
+});
+
+test('Arabic decision suffixes and missing FRBR date segments preserve the original identifiers', () => {
+  const template = edition('A/DEC/78/401');
+  const variants = ['Arabic/GA decision 78_409 B_A.xml', 'English/GA decision 78_409 B_E.xml'].map(relative => {
+    const file = 'data/GAdecisions/78 session/' + relative;
+    return { ...template, ...metadata(readDocument(file)), file };
+  });
+  const decisions = makeIndex(variants);
+  assert.equal(decisions.records.length, 1);
+  assert.equal(decisions.editionsOf(variants[0]).length, 2);
+  const e = metadata(readDocument('data/ECOSOCresolutions/2024/Arabic/E_RES_2024_5-2412876A.xml'));
+  assert.ok(e.expression.includes('unecosoc//'));
+  assert.ok(e.path.includes('unecosoc/2024-5/'));
+  assert.throws(() => expressionPath('//akn/un/example/'));
+});

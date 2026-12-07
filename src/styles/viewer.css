@@ -29,8 +29,9 @@ summary { cursor: pointer; }
 .prose :target, .footnote:target { background: var(--wash); outline: 1px solid var(--line); }
 .prose [id] { scroll-margin-top: 1rem; }
 .citation-original { display: inline-block; margin-inline: .25em; font: .75rem/1.5 var(--sans); color: var(--muted); white-space: nowrap; }
-.akn-paragraph, .akn-subparagraph, .akn-point, .akn-section { position: relative; padding-inline-end: .85rem; }
+.akn-paragraph, .akn-subparagraph, .akn-point, .akn-section, .akn-part, .akn-chapter, .akn-article { position: relative; padding-inline-end: .85rem; }
 .akn-paragraph:has(> .akn-num), .akn-subparagraph:has(> .akn-num), .akn-point:has(> .akn-num) { padding-inline-start: 2rem; }
+.akn-part > .akn-num, .akn-chapter > .akn-num, .akn-article > .akn-num { display: block; font-weight: 650; margin-block: 1.1em .3em; }
 .akn-num { font-variant-numeric: tabular-nums; }
 .akn-paragraph > .akn-num, .akn-subparagraph > .akn-num, .akn-point > .akn-num { float: inline-start; margin-inline-start: -2rem; }
 .permalink { position: absolute; inset-inline-end: 0; top: .1rem; opacity: .6; font: .8rem/1.8 var(--mono); text-decoration: none; }

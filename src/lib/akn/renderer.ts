@@ -1,4 +1,4 @@
-import { AKN, child, elements, label, type Element } from './parser';
+import { AKN, child, elements, label, primaryDocument, type Element } from './parser';
 import { officialUrl, resolve } from '../documents/resolver';
 import type { Catalogue } from '../documents/index';
 import type { Entry } from '../documents/loader';
@@ -6,6 +6,10 @@ import type { Entry } from '../documents/loader';
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const attr = (name: string, value?: string) => value ? ` ${name}="${escape(value)}"` : '';
 const tags: Record<string, string> = {
+  part: 'section', chapter: 'section', article: 'section', act: 'section', body: 'section',
+  alinea: 'div', vote: 'span', outcome: 'span', quantity: 'span', organization: 'span',
+  mod: 'div', quotedStructure: 'blockquote', embeddedStructure: 'div',
+  block: 'div', date: 'span', docType: 'span', docketNumber: 'span',
   p: 'p', paragraph: 'section', subparagraph: 'section', section: 'section', container: 'div', content: 'div',
   point: 'div', num: 'span', formula: 'div', statement: 'section', doc: 'section', attachment: 'section',
   heading: 'h3', subheading: 'h4', crossHeading: 'h3', intro: 'div', wrapUp: 'div',
@@ -17,7 +21,7 @@ const tags: Record<string, string> = {
   docDate: 'span', location: 'span', session: 'span', event: 'span',
 };
 const sectionNames: Record<string, string> = {
-  coverPage: 'Identification', preface: 'Preface', preamble: 'Preamble', mainBody: 'Operative paragraphs',
+  body: 'Articles', coverPage: 'Identification', preface: 'Preface', preamble: 'Preamble', mainBody: 'Operative paragraphs',
   conclusions: 'Conclusions', attachments: 'Annexes', components: 'Components', collectionBody: 'Collection',
 };
 export interface TocItem { id: string; title: string; depth: number; number?: string }
@@ -46,7 +50,7 @@ function plainLink(node?: Element | string): node is Element {
 }
 
 export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue) {
-  const primary = child(root, 'statement') ?? child(root, 'documentCollection');
+  const primary = primaryDocument(root);
   const sections = [...elements(primary), ...elements(root).filter(n => n !== primary)].filter(n => n.name !== 'meta');
   const ids = new Set<string>();
   const assigned = new Map<Element, string>();
@@ -110,15 +114,16 @@ export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue
       if (!href) return `<span${attr('id', id)}>${text}</span>`;
       const target = catalogue.expressions.get(href.split('#')[0]);
       if (!href.startsWith('#') && href !== entry.path) related.set(href, target?.symbol || label(n) || a.showAs || href);
-      const original = target && officialUrl(target.symbol, target);
-      const title = target ? `Read ${target.symbol} in UN Document Viewer` : undefined;
+      const original = target && (target.original ?? officialUrl(target.symbol, target));
+      const title = target ? `Read ${target.symbol || target.title} in UN Document Viewer` : undefined;
       const link = `<a${attr('id', id)}${attr('href', href)}${attr('title', title)}>${text}</a>`;
       if (!target || !original) return link;
-      return link + `<a class="citation-original" lang="en" dir="ltr"${attr('href', original)}${attr('aria-label', 'UN original: ' + target.symbol)} data-pagefind-ignore>UN original ↗</a>`;
+      return link + `<a class="citation-original" lang="en" dir="ltr"${attr('href', original)}${attr('aria-label', 'UN original: ' + (target.symbol || target.title))} data-pagefind-ignore>UN original ↗</a>`;
     }
     // All markup, attribute names and CSS tokens are selected here, never copied from XML.
     const known = Object.hasOwn(tags, name);
     let tag = known ? tags[name] : 'span';
+    if (name === 'p' && elements(n).some(c => c.name === 'mod' || c.name === 'embeddedStructure')) tag = 'div';
     if (!known) unknown.add(`{${n.namespace}}${name}`);
     const classes = known ? ['akn-' + name] : [];
     const emphasis = (a.class || '').split(/\s+/);
@@ -130,19 +135,23 @@ export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue
     }
     if (name === 'blockList' || name === 'list' || name === 'sublist') extras += ' role="list"';
     if (name === 'item' || name === 'point') extras += ' role="listitem"';
-    const numbered = ['paragraph', 'subparagraph', 'point', 'section'].includes(name);
+    const treatyDivision = ['part', 'chapter', 'article'].includes(name);
+    const numbered = treatyDivision || ['paragraph', 'subparagraph', 'point', 'section'].includes(name);
     const number = label(child(n, 'num'));
-    if (numbered && id && depth <= 2) {
+    if (numbered && id && (depth <= 2 || treatyDivision)) {
       const heading = child(n, 'heading') ?? child(n, 'subheading');
-      if (number || heading) toc.push({ id, number, title: outlineLabel(n, heading), depth });
+      if (number || heading) toc.push({ id, number, title: outlineLabel(n, heading), depth: Math.min(depth, 2) });
     }
     const permalink = numbered && id ? `<a class="permalink"${attr('href', '#' + encodeURIComponent(id))}${attr('aria-label', 'Link to ' + (number || id))} data-pagefind-ignore>#</a>` : '';
     return `<${tag}${attr('id', id)}${attr('class', classes.join(' '))}${extras}>${children(n, numbered ? depth + 1 : depth)}${permalink}</${tag}>`;
   }
 
+  const labels = { ...sectionNames };
+  if (entry.type === 'Presidential statement') labels.mainBody = 'Statement';
+  if (entry.type === 'decision') labels.mainBody = 'Decision';
   const html = sections.map(n => {
     const id = assigned.get(n) ?? assign(n, 'section-' + n.name);
-    const title = Object.hasOwn(sectionNames, n.name) ? sectionNames[n.name] : n.name;
+    const title = Object.hasOwn(labels, n.name) ? labels[n.name] : n.name;
     if (!Object.hasOwn(sectionNames, n.name)) unknown.add(n.qualifiedName);
     toc.push({ id, title, depth: 0 });
     const body = children(n, 1);

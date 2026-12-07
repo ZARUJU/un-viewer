@@ -5,5 +5,12 @@ export const languages = {
 } as const;
 
 export type Language = keyof typeof languages;
-export const organs = { 'general-assembly': 'General Assembly', 'security-council': 'Security Council' } as const;
+export const organs = {
+  'general-assembly': 'General Assembly',
+  'security-council': 'Security Council',
+  'human-rights-council': 'Human Rights Council',
+  'economic-and-social-council': 'Economic and Social Council',
+  'environment-assembly': 'United Nations Environment Assembly',
+  uncitral: 'United Nations Commission on International Trade Law',
+} as const;
 export type Organ = keyof typeof organs;

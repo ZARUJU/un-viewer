@@ -26,7 +26,7 @@ const dir = entry.lang === 'ara' ? 'rtl' : 'ltr';
 <Shell title={entry.title} lang={language.code}>
   <Fragment slot="head">{editions.map(e => <link rel="alternate" hreflang={languages[e.lang].code} href={new URL(e.path, Astro.site)}/>)}</Fragment>
   <div class="wrap">
-    <nav class="breadcrumbs" lang="en" aria-label="Breadcrumb"><a href="/documents/">Documents</a> / <a href={'/documents/' + entry.organ + '/'}>{organs[entry.organ]}</a> / <span>{entry.symbol}</span></nav>
+    <nav class="breadcrumbs" lang="en" aria-label="Breadcrumb"><a href="/documents/">Documents</a> / <a href={'/documents/' + entry.organ + '/'}>{organs[entry.organ]}</a> / <span>{entry.symbol || entry.isbn || entry.type}</span></nav>
     <div class="reader">
       <nav class="contents" lang="en" aria-label="Document contents">
         <details class="side-panel" open><summary>Contents</summary>
@@ -40,9 +40,9 @@ const dir = entry.lang === 'ara' ? 'rtl' : 'ltr';
       </nav>
       <article class="sheet" data-pagefind-body dir={dir}>
         <header class="document-head">
-          <p class="kicker" lang="en">{organs[entry.organ]}</p>
+          <p class="kicker" lang="en">{organs[entry.organ]} · {entry.type}</p>
           <h1 data-pagefind-meta="title">{entry.title}</h1>
-          <p class="doc-line"><bdi class="symbol" data-pagefind-meta="symbol">{entry.symbol}</bdi> <time lang="en" datetime={entry.date}>{formattedDate(entry.date)}</time></p>
+          <p class="doc-line">{(entry.symbol || entry.isbn) && <bdi class="symbol" data-pagefind-meta="symbol">{entry.symbol || entry.isbn}</bdi>} <time lang="en" datetime={entry.date}>{formattedDate(entry.date)}</time></p>
           <nav class="lang-nav" dir="ltr" lang="en" aria-label="Document editions" data-pagefind-ignore>
             {Object.entries(languages).map(([key, l]) => {
               const e = editions.find(v => v.lang === key);

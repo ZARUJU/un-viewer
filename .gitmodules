@@ -6,3 +6,23 @@
 	path = data/SCresolutions
 	url = https://github.com/UNxml/SCresolutions.git
 	shallow = true
+[submodule "data/GAdecisions"]
+	path = data/GAdecisions
+	url = https://github.com/UNxml/GAdecisions.git
+	shallow = true
+[submodule "data/HRCresolutions"]
+	path = data/HRCresolutions
+	url = https://github.com/UNxml/HRCresolutions.git
+	shallow = true
+[submodule "data/ECOSOCresolutions"]
+	path = data/ECOSOCresolutions
+	url = https://github.com/UNxml/ECOSOCresolutions.git
+	shallow = true
+[submodule "data/UNEAresolutions"]
+	path = data/UNEAresolutions
+	url = https://github.com/UNxml/UNEAresolutions.git
+	shallow = true
+[submodule "data/uncitral"]
+	path = data/uncitral
+	url = https://github.com/UNxml/uncitral.git
+	shallow = true

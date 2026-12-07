@@ -7,9 +7,9 @@ interface Props { entry: Entry; groups: Record<string, string[]>; related: Map<s
 const { entry, groups, related } = Astro.props;
 const fields = [
   ['Document symbol', entry.symbol], ['Organ', organs[entry.organ]], ['Issuing body', entry.authority !== organs[entry.organ] && entry.authority],
-  ['Adopted', formattedDate(entry.date)], ['Session', entry.session], ['Document type', entry.type], ['Language', languages[entry.lang].name],
+  ['ISBN', entry.isbn], [entry.dateLabel, formattedDate(entry.date)], ['Session', entry.session], ['Document type', entry.type], ['Language', languages[entry.lang].name],
 ];
-const official = officialUrl(entry.symbol, entry);
+const official = entry.original ?? officialUrl(entry.symbol, entry);
 ---
 <details class="side-panel" open>
   <summary>Metadata</summary>

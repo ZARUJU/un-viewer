@@ -56,3 +56,7 @@ export function content(node?: Element): string {
 export function label(node?: Element) {
   return content(node).replace(/\s+/gu, ' ').trim();
 }
+
+export function primaryDocument(root: Element) {
+  return child(root, 'statement') ?? child(root, 'documentCollection') ?? child(root, 'act');
+}

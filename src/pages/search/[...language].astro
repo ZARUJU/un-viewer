@@ -17,7 +17,7 @@ const available = new Set(getCatalogue().entries.map(e => e.lang));
 <Shell title="Full-text search" lang={edition.code}>
   <div class="wrap page search-page" lang="en">
     <h1>Full-text search</h1>
-    <p class="lead">Search resolution titles, document symbols, and the original text in the selected language.</p>
+    <p class="lead">Search document titles, document symbols, and the original text in the selected language.</p>
     <form class="search-bar" role="search">
       <label>Search terms<Input className="tw:h-10 tw:bg-background" name="q" type="search" placeholder="Document symbol, phrase, or keyword" dir="auto" required/></label>
       <SelectField name="edition" label="Language" defaultValue={edition.code}

@@ -10,7 +10,7 @@
     "build": "astro build && pagefind --site dist --glob \"akn/**/*.html\"",
     "preview": "astro preview",
     "astro": "astro",
-    "data:init": "git submodule update --init --depth 1 -- data/GAresolutions data/SCresolutions",
+    "data:init": "git submodule update --init --depth 1",
     "prebuild": "npm run data:init",
     "test": "tsx --test tests/*.test.ts",
     "check": "astro check",

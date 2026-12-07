@@ -18,7 +18,7 @@ const values = (items: string[]) => [...new Set(items.filter(Boolean))].sort((a,
 const available = new Set(records.flatMap(e => catalogue.editionsOf(e).map(v => v.lang)));
 const fields = [
   ...organ ? [] : [{ key: 'organ', name: 'Organ', options: Object.entries(organs) }],
-  { key: 'year', name: 'Adoption year', options: values(records.map(e => e.date.slice(0,4))).reverse().map(x => [x,x]) },
+  { key: 'year', name: 'Year', options: values(records.map(e => e.date.slice(0,4))).reverse().map(x => [x,x]) },
   { key: 'session', name: 'Session', options: values(records.map(e => e.session)).map(x => [x,x]) },
   { key: 'type', name: 'Document type', options: values(records.map(e => e.type)).map(x => [x,x]) },
   { key: 'lang', name: 'Language', options: Object.entries(languages).filter(([k]) => available.has(k as keyof typeof languages)).map(([k,l]) => [k,l.name]) },
@@ -34,11 +34,11 @@ const fields = [
   </form>
   <div class="results-head"><p id="record-count" role="status">{records.length} documents</p><a href="/search/">Search full text →</a></div>
   <div class="table-scroll"><table class="records">
-    <thead><tr><th scope="col">Document</th><th scope="col">Organ / type</th><th scope="col">Adopted</th><th scope="col">Editions</th></tr></thead>
+    <thead><tr><th scope="col">Document</th><th scope="col">Organ / type</th><th scope="col">Date</th><th scope="col">Editions</th></tr></thead>
     <tbody>{records.map(e => {
       const editions = catalogue.editionsOf(e);
       return <tr data-organ={e.organ} data-year={e.date.slice(0,4)} data-session={e.session} data-type={e.type} data-lang={editions.map(v => v.lang).join(' ')}>
-        <td><a class="doc-link" href={e.path}><span class="symbol">{e.symbol}</span><strong dir="auto">{e.title}</strong></a></td>
+        <td><a class="doc-link" href={e.path}>{(e.symbol || e.isbn) && <span class="symbol">{e.symbol || e.isbn}</span>}<strong dir="auto">{e.title}</strong></a></td>
         <td>{organs[e.organ]}<small>{e.type}</small></td><td><time datetime={e.date}>{formattedDate(e.date)}</time></td>
         <td><div class="lang-nav">{editions.map(v => <a href={v.path} data-lang={v.lang} data-title={v.title} lang={languages[v.lang].code} hreflang={languages[v.lang].code} aria-label={languages[v.lang].name}>{languages[v.lang].code.toUpperCase()}</a>)}</div></td>
       </tr>;

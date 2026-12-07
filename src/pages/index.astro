@@ -8,13 +8,13 @@ import { formattedDate } from '../lib/build';
 const catalogue = getCatalogue();
 const featured = preferred(catalogue.symbols.get('S/RES/2728(2024)')!);
 ---
-<Shell title="Resolution library">
+<Shell title="Document library">
   <div class="wrap page">
     <div class="library-intro">
       <div>
-        <h1>Resolution library</h1>
-        <p class="lead">Search and read resolutions of the General Assembly and the Security Council.</p>
-        <form class="library-search" action="/search/" role="search"><Input className="tw:h-10 tw:flex-1 tw:rounded-r-none tw:bg-background" aria-label="Search resolutions" type="search" name="q" placeholder="Document symbol or keyword" required/><Button type="submit" className="tw:h-10 tw:rounded-l-none">Search</Button></form>
+        <h1>Document library</h1>
+        <p class="lead">Search UN resolutions, decisions, statements, and treaty texts.</p>
+        <form class="library-search" action="/search/" role="search"><Input className="tw:h-10 tw:flex-1 tw:rounded-r-none tw:bg-background" aria-label="Search documents" type="search" name="q" placeholder="Document symbol or keyword" required/><Button type="submit" className="tw:h-10 tw:rounded-l-none">Search</Button></form>
         <a class="action" href="/documents/">Browse {catalogue.records.length} documents <span aria-hidden="true">→</span></a>
       </div>
       <article class="featured"><p class="kicker">Featured document</p><p class="symbol">{featured.symbol}</p>
