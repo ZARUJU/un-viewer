@@ -25,7 +25,7 @@ export function loadEntries(sample: boolean): Entry[] {
     const patterns = sample ? source.sample : source.files;
     const files = new Set<string>();
     for (const pattern of patterns) {
-      const matches = globSync(pattern, { cwd: base });
+      const matches = globSync(pattern, { cwd: base, exclude: source.exclude });
       if (!matches.length) throw new Error(`No files for ${source.repo}/${pattern}`);
       for (const match of matches) files.add(match);
     }

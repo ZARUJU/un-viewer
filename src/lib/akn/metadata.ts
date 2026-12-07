@@ -23,7 +23,12 @@ export function metadata(root: Element) {
   }
   const front = [child(document, 'coverPage'), child(document, 'preface')].flatMap(n => n ? [...walk(n)] : []);
   const field = (name: string, refersTo?: string) => front.find(n => n.namespace === AKN && n.name === name && (!refersTo || n.attrs.refersTo === refersTo));
-  const symbol = label(field('docNumber', '#symbol'));
+  let symbol = label(field('docNumber', '#symbol'));
+  // Some GA decisions put the distinguishing letter only in the preface.
+  if (/^A\/DEC\/\d+\/\d+$/.test(symbol)) {
+    const letter = label(field('docNumber', '#letter'));
+    if (/^[A-Z]$/.test(letter) && uri(work).endsWith(letter + '/')) symbol += ' ' + letter;
+  }
   const title = label(field('docTitle', '#resolutionTitle') ?? field('docTitle', '#decisionTitle') ?? field('docTitle', '#resolutionNumber') ?? field('docTitle')) || symbol;
   const keywords = elements(meta).filter(n => n.name === 'classification').flatMap(elements).filter(n => n.name === 'keyword');
   const groups = new Map<string, Set<string>>();

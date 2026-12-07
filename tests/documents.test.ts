@@ -171,3 +171,22 @@ test('Arabic decision suffixes and missing FRBR date segments preserve the origi
   assert.ok(e.path.includes('unecosoc/2024-5/'));
   assert.throws(() => expressionPath('//akn/un/example/'));
 });
+
+test('the expanded catalogue keeps older records, lettered decisions and language-only editions distinct', () => {
+  const full = makeIndex(loadEntries(false));
+  for (const symbol of ['S/RES/1285 (2000)', 'S/RES/2582 (2021)', 'A/RES/ES-11/1', 'E/RES/2021/1']) {
+    assert.equal(full.symbols.get(symbolKey(symbol))?.length, 1, symbol);
+  }
+  const base = full.symbols.get('A/DEC/77/512')!;
+  const partB = full.symbols.get('A/DEC/77/512B')!;
+  assert.equal(base.length, 1);
+  assert.equal(partB.length, 1);
+  assert.notEqual(base[0].work, partB[0].work);
+  assert.deepEqual(full.symbols.get('A/RES/80/107')?.map(e => e.lang), ['ara']);
+  assert.equal(full.symbols.get('S/RES/2728(2024)')?.length, 6);
+
+  const entry = full.symbols.get(symbolKey('A/RES/79/252 A-B'))![0];
+  const page = renderDocument(readDocument(entry.file), entry, full);
+  assert.ok(page.toc.some(item => item.id === 'sec_I__title_A' && item.title.includes('salary scale')));
+  assert.equal(page.unknown.size, 0);
+});

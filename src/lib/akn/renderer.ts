@@ -11,8 +11,8 @@ const tags: Record<string, string> = {
   alinea: 'div', vote: 'span', outcome: 'span', quantity: 'span', organization: 'span',
   mod: 'div', quotedStructure: 'blockquote', embeddedStructure: 'div',
   block: 'div', date: 'span', docType: 'span', docketNumber: 'span',
-  p: 'p', paragraph: 'section', subparagraph: 'section', section: 'section', container: 'div', content: 'div',
-  point: 'div', num: 'span', formula: 'div', statement: 'section', doc: 'section', attachment: 'section',
+  p: 'p', paragraph: 'section', subparagraph: 'section', title: 'section', section: 'section', container: 'div', content: 'div',
+  point: 'div', num: 'span', formula: 'div', statement: 'section', doc: 'section', attachments: 'section', attachment: 'section',
   heading: 'h3', subheading: 'h4', crossHeading: 'h3', intro: 'div', wrapUp: 'div',
   list: 'div', sublist: 'div', blockList: 'div', item: 'div', listIntroduction: 'p',
   component: 'section', preface: 'section', preamble: 'section', mainBody: 'section', conclusions: 'section',
@@ -139,7 +139,7 @@ export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue
     if (name === 'blockList' || name === 'list' || name === 'sublist') extras += ' role="list"';
     if (name === 'item' || name === 'point') extras += ' role="listitem"';
     const treatyDivision = ['part', 'chapter', 'article'].includes(name);
-    const numbered = treatyDivision || ['paragraph', 'subparagraph', 'point', 'section'].includes(name);
+    const numbered = treatyDivision || ['paragraph', 'subparagraph', 'point', 'section', 'title'].includes(name);
     const number = label(child(n, 'num'));
     if (numbered && id && (depth <= 2 || treatyDivision)) {
       const heading = child(n, 'heading') ?? child(n, 'subheading');
