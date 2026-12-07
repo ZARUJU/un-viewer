@@ -1,0 +1,21 @@
+---
+import { getCatalogue } from '../../lib/documents';
+import { readDocument } from '../../lib/documents/loader';
+import { languages } from '../../lib/documents/languages';
+import { renderDocument } from '../../lib/akn/renderer';
+
+export function getStaticPaths() {
+  return getCatalogue().entries.map(entry => ({
+    params: { uri: entry.path.slice('/akn/'.length, -1) }, props: { entry },
+  }));
+}
+const { entry } = Astro.props;
+const { html, notes, unknown } = renderDocument(readDocument(entry.file), entry, getCatalogue());
+if (unknown.size) console.warn(entry.file, [...unknown]);
+---
+<html lang={languages[entry.lang].code} dir={entry.lang === 'ara' ? 'rtl' : 'ltr'}>
+  <head><meta charset="utf-8"/><title>{entry.title}</title></head>
+  <body><main><h1>{entry.title}</h1><article set:html={html} />
+    {notes.map(note => <aside id={note.id}><span>{note.marker}</span><div set:html={note.html}/></aside>)}
+  </main></body>
+</html>

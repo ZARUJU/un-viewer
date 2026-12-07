@@ -1,0 +1,105 @@
+import { AKN, child, elements, label, type Element } from './parser';
+import { resolve } from '../documents/resolver';
+import type { Catalogue } from '../documents/index';
+import type { Entry } from '../documents/loader';
+
+const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const attr = (name: string, value?: string) => value ? ` ${name}="${escape(value)}"` : '';
+const tags: Record<string, string> = {
+  p: 'p', paragraph: 'section', subparagraph: 'section', section: 'section', container: 'div', content: 'div',
+  point: 'div', num: 'span', formula: 'div', statement: 'section', doc: 'section', attachment: 'section',
+  heading: 'h3', subheading: 'h4', crossHeading: 'h3', intro: 'div', wrapUp: 'div',
+  list: 'div', sublist: 'div', blockList: 'div', item: 'div', listIntroduction: 'p',
+  component: 'section', preface: 'section', preamble: 'section', mainBody: 'section', conclusions: 'section',
+  table: 'table', tr: 'tr', td: 'td', th: 'th', tbody: 'tbody', thead: 'thead',
+  i: 'em', b: 'strong', sup: 'sup', sub: 'sub', span: 'span', inline: 'span', decoration: 'span',
+  docAuthority: 'span', docTitle: 'span', docNumber: 'span', docProponent: 'span', docStatus: 'span',
+  docDate: 'span', location: 'span', session: 'span', event: 'span',
+};
+const sectionNames: Record<string, string> = {
+  coverPage: 'Identification', preface: 'Preface', preamble: 'Preamble', mainBody: 'Operative paragraphs',
+  conclusions: 'Conclusions', attachments: 'Annexes', components: 'Components', collectionBody: 'Collection',
+};
+export interface TocItem { id: string; title: string; depth: number }
+
+export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue) {
+  const primary = child(root, 'statement') ?? child(root, 'documentCollection');
+  const sections = [...elements(primary), ...elements(root).filter(n => n !== primary)].filter(n => n.name !== 'meta');
+  const ids = new Set<string>();
+  const assigned = new Map<Element, string>();
+  const unknown = new Set<string>();
+  const notes: { id: string; reference: string; marker: string; html: string }[] = [];
+  const toc: TocItem[] = [];
+  const related = new Map<string, string>();
+
+  function assign(n: Element, base: string) {
+    let id = base;
+    let copy = 1;
+    while (ids.has(id)) id = `${base}-${++copy}`;
+    assigned.set(n, id);
+    ids.add(id);
+    return id;
+  }
+  function register(n: Element) {
+    if (n.name === 'meta') return;
+    if (n.attrs.eId) assign(n, n.attrs.eId);
+    elements(n).forEach(register);
+  }
+  sections.forEach(register);
+
+  function children(n: Element, depth: number): string {
+    return n.children.map(c => typeof c === 'string' ? escape(c) : render(c, depth)).join('');
+  }
+
+  function render(n: Element, depth: number): string {
+    const name = n.namespace === AKN ? n.name : n.qualifiedName;
+    const a = n.attrs;
+    let id = assigned.get(n);
+    if (name === 'meta') return '';
+    if (name === 'authorialNote') {
+      const marker = a.marker || String(notes.length + 1);
+      id ??= assign(n, `note-${notes.length + 1}`);
+      const reference = assign(n, `ref-${id}`);
+      notes.push({ id, reference, marker, html: children(n, depth) });
+      return `<sup${attr('id', reference)}><a${attr('href', '#' + encodeURIComponent(id))} role="doc-noteref">${escape(marker)}</a></sup>`;
+    }
+    if (name === 'eol' || name === 'br') return `<br${attr('id', id)}>`;
+    if (name === 'img') return `<span${attr('id', id)}>${escape(a.alt || '')}</span>`;
+    if (['a', 'ref', 'documentRef'].includes(name)) {
+      const href = resolve(a.href || '', entry, catalogue, ids);
+      if (href && !href.startsWith('#') && href !== entry.path) related.set(href, catalogue.expressions.get(href)?.symbol || label(n) || a.showAs || href);
+      const text = children(n, depth) || escape(a.showAs || '');
+      return href ? `<a${attr('id', id)}${attr('href', href)}>${text}</a>` : `<span${attr('id', id)}>${text}</span>`;
+    }
+    // All markup, attribute names and CSS tokens are selected here, never copied from XML.
+    const known = Object.hasOwn(tags, name);
+    let tag = known ? tags[name] : 'span';
+    if (!known) unknown.add(`{${n.namespace}}${name}`);
+    const classes = known ? ['akn-' + name] : [];
+    const emphasis = (a.class || '').split(/\s+/);
+    if (name === 'span' && emphasis.includes('italic')) tag = 'em';
+    if (name === 'span' && emphasis.includes('bold')) classes.push('bold');
+    let extras = '';
+    if (name === 'td' || name === 'th') {
+      for (const key of ['colspan', 'rowspan']) if (/^[1-9]\d{0,2}$/.test(a[key] || '')) extras += attr(key, a[key]);
+    }
+    if (name === 'blockList' || name === 'list' || name === 'sublist') extras += ' role="list"';
+    if (name === 'item' || name === 'point') extras += ' role="listitem"';
+    const numbered = ['paragraph', 'subparagraph', 'point', 'section'].includes(name);
+    const number = label(child(n, 'num'));
+    if (numbered && number && id && depth <= 2) toc.push({ id, title: name === 'paragraph' ? `Paragraph ${number}` : number, depth });
+    const permalink = numbered && id ? `<a class="permalink"${attr('href', '#' + encodeURIComponent(id))}${attr('aria-label', 'Link to ' + (number || id))} data-pagefind-ignore>#</a>` : '';
+    return `<${tag}${attr('id', id)}${attr('class', classes.join(' '))}${extras}>${children(n, numbered ? depth + 1 : depth)}${permalink}</${tag}>`;
+  }
+
+  const html = sections.map(n => {
+    const id = assigned.get(n) ?? assign(n, 'section-' + n.name);
+    const title = Object.hasOwn(sectionNames, n.name) ? sectionNames[n.name] : n.name;
+    if (!Object.hasOwn(sectionNames, n.name)) unknown.add(n.qualifiedName);
+    toc.push({ id, title, depth: 0 });
+    const body = children(n, 1);
+    return `<section${attr('id', id)} class="document-section"><h2 lang="en" dir="ltr" data-pagefind-ignore>${escape(title)}</h2>${body}</section>`;
+  }).join('');
+  if (notes.length) toc.push({ id: 'viewer-footnotes', title: 'Footnotes', depth: 0 });
+  return { html, notes, toc, related, unknown };
+}
