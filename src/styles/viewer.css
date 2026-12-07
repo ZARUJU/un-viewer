@@ -16,6 +16,8 @@ summary { cursor: pointer; }
 .doc-line { color: var(--muted); display: flex; gap: .6rem 1.2rem; flex-wrap: wrap; align-items: baseline; margin-bottom: .8rem; font-size: .92rem; }
 .document-section { padding-block: 1.2rem; border-top: 1px solid var(--line); }
 .document-section h2 { margin: 0 0 .9rem; font: 650 .85rem var(--sans); color: var(--muted); letter-spacing: .02em; }
+.front-matter { padding-block: .65rem; }
+.front-matter summary { font: 600 .85rem/1.55 var(--sans); color: var(--muted); }
 .prose { font: 1.06rem/1.75 var(--serif); }
 .prose p { margin: .45em 0 .75em; }
 .prose h3, .prose h4 { margin: 1em 0 .45em; }

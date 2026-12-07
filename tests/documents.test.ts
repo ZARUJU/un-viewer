@@ -60,6 +60,9 @@ test('real GA annex, table and inline notes are navigable', () => {
 test('all six actual editions resolve within their own language, even with inconsistent Work IRIs', () => {
   const entry = edition('S/RES/2728 (2024)', 'ara');
   assert.equal(catalogue.editionsOf(entry).length, 6);
+  const spanish = edition('S/RES/2720 (2023)', 'spa');
+  assert.match(spanish.work, /0001-01-01/);
+  assert.equal(spanish.date, '2023-12-22');
   for (const e of catalogue.editionsOf(entry)) {
     assert.equal(resolve('https://undocs.org/en/S/RES/2720(2023)', e, catalogue, new Set()), edition('S/RES/2720(2023)', e.lang).path);
   }

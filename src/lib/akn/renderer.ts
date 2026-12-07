@@ -98,6 +98,9 @@ export function renderDocument(root: Element, entry: Entry, catalogue: Catalogue
     if (!Object.hasOwn(sectionNames, n.name)) unknown.add(n.qualifiedName);
     toc.push({ id, title, depth: 0 });
     const body = children(n, 1);
+    if (n.name === 'coverPage' || n.name === 'preface') {
+      return `<details${attr('id', id)} class="document-section front-matter"><summary lang="en" dir="ltr" data-pagefind-ignore>${escape(title)}</summary>${body}</details>`;
+    }
     return `<section${attr('id', id)} class="document-section"><h2 lang="en" dir="ltr" data-pagefind-ignore>${escape(title)}</h2>${body}</section>`;
   }).join('');
   if (notes.length) toc.push({ id: 'viewer-footnotes', title: 'Footnotes', depth: 0 });

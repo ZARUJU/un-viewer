@@ -47,13 +47,18 @@ export function metadata(root: Element) {
   for (const n of walk(meta)) {
     if (n.name === 'count') add('Votes', [n.attrs.refersTo, n.attrs.value].filter(Boolean).join(' · '));
   }
+  const adoption = [
+    elements(work).find(n => n.name === 'FRBRdate' && n.attrs.name === 'adoption')?.attrs.date,
+    elements(child(meta, 'workflow')).find(n => n.name === 'step' && n.attrs.outcome === 'adopted')?.attrs.date,
+    field('docDate', '#adoptionDate')?.attrs.date,
+  ].find(date => date && date !== '0001-01-01');
   const issuer = child(expression, 'FRBRauthor')?.attrs.href?.replace(/^#/, '');
   const authority = elements(child(meta, 'references')).find(n => n.attrs.eId === issuer);
   return {
     work: uri(work), expression: uri(expression), manifestation: uri(child(id, 'FRBRManifestation')),
     path: expressionPath(uri(expression)), lang: lang as Language, title, symbol,
     authority: label(field('docAuthority', '#issuingBody')) || authority?.attrs.showAs || '',
-    date: elements(work).find(n => n.name === 'FRBRdate' && n.attrs.name === 'adoption')?.attrs.date ?? '',
+    date: adoption ?? '',
     session: field('session')?.attrs.value || label(field('session')),
     type: document.name === 'documentCollection' ? 'Resolution collection' : document.attrs.name,
     groups: Object.fromEntries([...groups].map(([key, values]) => [key, [...values]])),

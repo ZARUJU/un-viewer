@@ -13,7 +13,8 @@
     "data:init": "git submodule update --init --depth 1 -- data/GAresolutions data/SCresolutions",
     "prebuild": "npm run data:init",
     "test": "tsx --test tests/*.test.ts",
-    "check": "astro check"
+    "check": "astro check",
+    "postbuild": "node scripts/verify-build.mjs"
   },
   "dependencies": {
     "astro": "^7.4.14",
@@ -23,6 +24,7 @@
     "@astrojs/check": "^0.9.12",
     "@types/node": "^22.20.7",
     "pagefind": "^1.6.0",
+    "sirv": "^3.0.2",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "wrangler": "^4.171.1"
